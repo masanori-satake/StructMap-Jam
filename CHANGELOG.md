@@ -2,6 +2,12 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.9] - 2026-12-02
+
+### 追加 (Added)
+- Added the label ledger core (`src/core/labels/`) for the upcoming pin feature: the per-file ledger model, deterministic label issuance (A…Z, AA…; never reissued within a ledger), anchor resolution by path + occurrence against the parsed tree, retirement judgement for pins whose anchors are gone, and validated JSON round-tripping that returns undefined instead of throwing on malformed ledgers. The module is pure logic with unit tests and is not yet connected to the tree view, so there is no user-visible change.
+- ピン機能の土台となる台帳コア（`src/core/labels/`）を追加した。ファイル単位の台帳モデル、決定的なラベル採番（A…Z、AA…の順で、同一台帳内では再利用しない）、パース済みの木に対するパス＋出現順序でのアンカー照合、アンカーが消えたピンの退役判定、形式が不正な台帳では例外を投げず undefined を返す JSON 入出力を含む。VS Code 非依存の純粋ロジックとして単体テストを付けた。ツリービューにはまだ接続していないため、利用者から見える変更はない。
+
 ## [1.9.8] - 2026-12-02
 
 ### 追加 (Added)

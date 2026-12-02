@@ -1,0 +1,74 @@
+/**
+ * Owner of a pin: the human user or the AI agent.
+ */
+export type PinOwner = 'human' | 'agent';
+
+/**
+ * Lifecycle state of a pin.
+ * - `open`: the pin is active.
+ * - `resolvedDeclared`: the agent has declared the pin handled.
+ *   This is a state change only; the pin is not removed.
+ */
+export type PinStatus = 'open' | 'resolvedDeclared';
+
+/**
+ * Reason a label was retired. Currently only anchor loss is modelled.
+ */
+export type RetireReason = 'anchor-gone';
+
+/**
+ * A single pin anchoring a label to a node in a document tree.
+ */
+export interface LabelPin {
+  /** Display label issued from the ledger sequence (A, B, ..., AA, ...). */
+  label: string;
+  /**
+   * Anchor path. The first element identifies the file (stored as the
+   * workspace-relative path); the remaining elements mirror the tail of
+   * StructNode.path for the target node.
+   */
+  path: string[];
+  /** Occurrence index among nodes sharing the same anchor path (0-based). */
+  occurrence: number;
+  /** Who placed the pin. */
+  owner: PinOwner;
+  /** Current lifecycle state. */
+  status: PinStatus;
+  /** Optional free-form note attached to the pin. */
+  note?: string;
+  /** ISO 8601 timestamp of when the pin was created. */
+  createdAt: string;
+  /** ISO 8601 timestamp of the last update. */
+  updatedAt: string;
+}
+
+/**
+ * Record of a label that has been retired. A retired label is never
+ * reissued within the same ledger.
+ */
+export interface RetiredLabel {
+  /** The retired display label. */
+  label: string;
+  /** Why the label was retired. */
+  reason: RetireReason;
+  /** ISO 8601 timestamp of when the label was retired. */
+  retiredAt: string;
+}
+
+/**
+ * Per-file ledger of pins and retired labels.
+ */
+export interface LabelLedger {
+  /** Ledger format version. Currently always 1. */
+  version: 1;
+  /** Workspace-relative path of the target file. */
+  file: string;
+  /** Source format of the target file (e.g. 'markdown'). */
+  format: string;
+  /** Next label sequence index to issue. Monotonically increasing. */
+  nextLabelIndex: number;
+  /** Active pins. */
+  pins: LabelPin[];
+  /** Retired labels, kept so they are never reissued. */
+  retired: RetiredLabel[];
+}
