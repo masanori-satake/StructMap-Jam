@@ -1,4 +1,4 @@
-import { indexForLabel, isValidLabel } from './labelSequence';
+import { indexForLabel, isValidLabel, MAX_LABEL_INDEX } from './labelSequence';
 import { LabelLedger, LabelPin, RetiredLabel } from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -75,8 +75,10 @@ function parseRetired(value: unknown): RetiredLabel | undefined {
  * Returns undefined for any malformed or inconsistent content instead
  * of throwing, so callers can fall back to the no-ledger behaviour.
  * Inconsistencies that would break the label discipline are rejected
- * as well: duplicate labels across pins and retired records, and a
- * nextLabelIndex that would reissue an already-issued label.
+ * as well: duplicate labels across pins and retired records, a
+ * nextLabelIndex that would reissue an already-issued label, and a
+ * nextLabelIndex beyond MAX_LABEL_INDEX (where the counter increment
+ * would silently stall).
  */
 export function parseLedger(text: string): LabelLedger | undefined {
   let raw: unknown;
@@ -97,7 +99,7 @@ export function parseLedger(text: string): LabelLedger | undefined {
   if (typeof raw.format !== 'string' || raw.format.length === 0) {
     return undefined;
   }
-  if (!isNonNegativeInteger(raw.nextLabelIndex)) {
+  if (!isNonNegativeInteger(raw.nextLabelIndex) || raw.nextLabelIndex > MAX_LABEL_INDEX) {
     return undefined;
   }
   if (!Array.isArray(raw.pins) || !Array.isArray(raw.retired)) {

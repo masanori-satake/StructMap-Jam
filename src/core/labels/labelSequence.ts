@@ -1,14 +1,22 @@
 const LABEL_PATTERN = /^[A-Z]+$/;
 
 /**
+ * Largest label sequence index that may be issued. Kept one below
+ * Number.MAX_SAFE_INTEGER so that incrementing the ledger counter
+ * (nextLabelIndex) always changes its value exactly; at 2^53 the
+ * increment would silently stall and reissue the same label.
+ */
+export const MAX_LABEL_INDEX = Number.MAX_SAFE_INTEGER - 1;
+
+/**
  * Converts a label sequence index to its display label.
  * 0 -> 'A', ..., 25 -> 'Z', 26 -> 'AA', 27 -> 'AB', ...
  * The conversion is deterministic and never reuses an earlier label
  * for a larger index.
  */
 export function labelForIndex(index: number): string {
-  if (!Number.isInteger(index) || index < 0) {
-    throw new RangeError(`Label index must be a non-negative integer: ${index}`);
+  if (!Number.isInteger(index) || index < 0 || index > MAX_LABEL_INDEX) {
+    throw new RangeError(`Label index out of range: ${index}`);
   }
   let n = index + 1;
   let label = '';

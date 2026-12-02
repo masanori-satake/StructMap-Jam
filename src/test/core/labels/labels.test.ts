@@ -9,6 +9,7 @@ import {
   indexForLabel,
   isValidLabel,
   labelForIndex,
+  MAX_LABEL_INDEX,
   parseLedger,
   removePin,
   resolvePinTarget,
@@ -93,6 +94,18 @@ suite('Labels: ラベル系列 Test Suite', () => {
     assert.strictEqual(isValidLabel(3), false);
     assert.throws(() => labelForIndex(-1), RangeError);
     assert.throws(() => labelForIndex(1.5), RangeError);
+    assert.throws(() => labelForIndex(MAX_LABEL_INDEX + 1), RangeError);
+  });
+
+  test('異常系: カウンター上限を超えた台帳では発行を台帳無変更で拒否すること', () => {
+    const ledger = createLedger('docs/spec.md', 'markdown');
+    ledger.nextLabelIndex = MAX_LABEL_INDEX + 1;
+    assert.throws(
+      () => addPin(ledger, { path: ['docs/spec.md', 'a'], occurrence: 0, owner: 'human' }, T0),
+      RangeError
+    );
+    assert.strictEqual(ledger.pins.length, 0);
+    assert.strictEqual(ledger.nextLabelIndex, MAX_LABEL_INDEX + 1);
   });
 });
 
@@ -338,5 +351,22 @@ suite('Labels: 台帳 JSON 入出力 Test Suite', () => {
       retired: [{ label: 'A', reason: 'anchor-gone', retiredAt: T0.toISOString() }]
     };
     assert.strictEqual(parseLedger(JSON.stringify(retiredDuplicate)), undefined);
+  });
+
+  test('異常系: カウンターが増加しなくなる nextLabelIndex は undefined を返すこと', () => {
+    // 2^53 では nextLabelIndex += 1 が値を変えず、同じラベルを再発行してしまう。
+    const stalled = {
+      version: 1,
+      file: 'docs/spec.md',
+      format: 'markdown',
+      nextLabelIndex: 9007199254740992,
+      pins: [],
+      retired: []
+    };
+    assert.strictEqual(parseLedger(JSON.stringify(stalled)), undefined);
+    const atMaxSafe = { ...stalled, nextLabelIndex: Number.MAX_SAFE_INTEGER };
+    assert.strictEqual(parseLedger(JSON.stringify(atMaxSafe)), undefined);
+    const largeButValid = { ...stalled, nextLabelIndex: 100000 };
+    assert.ok(parseLedger(JSON.stringify(largeButValid)));
   });
 });

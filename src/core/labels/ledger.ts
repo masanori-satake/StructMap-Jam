@@ -1,4 +1,4 @@
-import { labelForIndex } from './labelSequence';
+import { labelForIndex, MAX_LABEL_INDEX } from './labelSequence';
 import { LabelLedger, LabelPin, PinOwner } from './types';
 
 /**
@@ -41,8 +41,13 @@ export interface AddPinInput {
  * Adds a pin to the ledger, issuing the next label from the sequence.
  * Issuance is monotonic: a label is never reissued within the same
  * ledger, even after its pin is removed or retired.
+ * Throws RangeError without modifying the ledger when the label
+ * sequence is exhausted (nextLabelIndex beyond MAX_LABEL_INDEX).
  */
 export function addPin(ledger: LabelLedger, input: AddPinInput, now: Date = new Date()): LabelPin {
+  if (ledger.nextLabelIndex > MAX_LABEL_INDEX) {
+    throw new RangeError(`Label sequence exhausted: nextLabelIndex ${ledger.nextLabelIndex}`);
+  }
   const timestamp = now.toISOString();
   const pin: LabelPin = {
     label: labelForIndex(ledger.nextLabelIndex),
