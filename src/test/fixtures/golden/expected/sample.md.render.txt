@@ -1,0 +1,76 @@
+=== showTypes=true, treeStyle=unicode ===
+sample.md
+├─ Frontmatter (YAML)
+│  ├─ title : string
+│  ├─ version : number
+│  └─ tags : array
+│     ├─ [0] : string
+│     └─ [1] : string
+└─ Content (Markdown)
+   ├─ Overview
+   │  ├─ Goals
+   │  │  ├─ Short Term
+   │  │  └─ Long Term
+   │  └─ Goals
+   └─ Details
+      ├─ Implementation
+      │  ├─ Parser
+      │  └─ Renderer
+      └─ Implementation
+=== showTypes=true, treeStyle=ascii ===
+sample.md
++- Frontmatter (YAML)
+|  +- title : string
+|  +- version : number
+|  +- tags : array
+|     +- [0] : string
+|     +- [1] : string
++- Content (Markdown)
+   +- Overview
+   |  +- Goals
+   |  |  +- Short Term
+   |  |  +- Long Term
+   |  +- Goals
+   +- Details
+      +- Implementation
+      |  +- Parser
+      |  +- Renderer
+      +- Implementation
+=== showTypes=false, treeStyle=unicode ===
+sample.md
+├─ Frontmatter (YAML)
+│  ├─ title
+│  ├─ version
+│  └─ tags
+│     ├─ [0]
+│     └─ [1]
+└─ Content (Markdown)
+   ├─ Overview
+   │  ├─ Goals
+   │  │  ├─ Short Term
+   │  │  └─ Long Term
+   │  └─ Goals
+   └─ Details
+      ├─ Implementation
+      │  ├─ Parser
+      │  └─ Renderer
+      └─ Implementation
+=== showTypes=false, treeStyle=ascii ===
+sample.md
++- Frontmatter (YAML)
+|  +- title
+|  +- version
+|  +- tags
+|     +- [0]
+|     +- [1]
++- Content (Markdown)
+   +- Overview
+   |  +- Goals
+   |  |  +- Short Term
+   |  |  +- Long Term
+   |  +- Goals
+   +- Details
+      +- Implementation
+      |  +- Parser
+      |  +- Renderer
+      +- Implementation

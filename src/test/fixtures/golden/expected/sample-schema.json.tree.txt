@@ -1,0 +1,15 @@
+format	jsonSchema
+["sample-schema.json"]	sample-schema.json	root
+["sample-schema.json","[Definitions]"]	[Definitions]	object
+["sample-schema.json","[Definitions]","address"]	address	object	object	"object"
+["sample-schema.json","[Definitions]","address","street"]	street	value	string	"string"
+["sample-schema.json","[Definitions]","address","city"]	city	value	string	"string"
+["sample-schema.json","[Definitions]","address","zip"]	zip	value	string	"string"
+["sample-schema.json","name"]	name	value	string	"string"
+["sample-schema.json","age"]	age	value	number	"number"
+["sample-schema.json","address"]	address 🔗 [Ref: #/definitions/address]	object	object	"object"
+["sample-schema.json","address","street"]	street	value	string	"string"
+["sample-schema.json","address","city"]	city	value	string	"string"
+["sample-schema.json","address","zip"]	zip	value	string	"string"
+["sample-schema.json","title"]	title	value	string	"Person"
+["sample-schema.json","type"]	type	value	string	"object"

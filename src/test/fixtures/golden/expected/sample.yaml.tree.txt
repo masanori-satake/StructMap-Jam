@@ -1,0 +1,30 @@
+format	yaml
+["sample.yaml"]	sample.yaml	root
+["sample.yaml","app"]	app	object
+["sample.yaml","app","name"]	name	value	string	"structmap"
+["sample.yaml","app","version"]	version	value	string	"1.9.7"
+["sample.yaml","app","debug"]	debug	value	boolean	false
+["sample.yaml","server"]	server	object
+["sample.yaml","server","host"]	host	value	string	"localhost"
+["sample.yaml","server","port"]	port	value	number	8080
+["sample.yaml","server","endpoints"]	endpoints	array
+["sample.yaml","server","endpoints","[0]"]	[0]	object
+["sample.yaml","server","endpoints","[0]","path"]	path	value	string	"/api"
+["sample.yaml","server","endpoints","[0]","method"]	method	value	string	"GET"
+["sample.yaml","server","endpoints","[1]"]	[1]	object
+["sample.yaml","server","endpoints","[1]","path"]	path	value	string	"/health"
+["sample.yaml","server","endpoints","[1]","method"]	method	value	string	"GET"
+["sample.yaml","features"]	features	array
+["sample.yaml","features","[0]"]	[0]	value	string	"search"
+["sample.yaml","features","[1]"]	[1]	value	string	"jump"
+["sample.yaml","features","[2]"]	[2]	value	string	"copy"
+["sample.yaml","limits"]	limits	object
+["sample.yaml","limits","maxFileSizeMB"]	maxFileSizeMB	value	number	5
+["sample.yaml","limits","maxArrayItems"]	maxArrayItems	value	number	50
+["sample.yaml","limits","nested"]	nested	object
+["sample.yaml","limits","nested","level1"]	level1	object
+["sample.yaml","limits","nested","level1","level2"]	level2	object
+["sample.yaml","limits","nested","level1","level2","level3"]	level3	value	string	"deep"
+["sample.yaml","emptyMap"]	emptyMap	object
+["sample.yaml","emptyList"]	emptyList	array
+["sample.yaml","nothing"]	nothing	value	null	null

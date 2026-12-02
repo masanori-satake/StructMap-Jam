@@ -1,0 +1,60 @@
+=== showTypes=true, treeStyle=unicode ===
+sample-schema.json
+├─ [Definitions] : object
+│  └─ address : object
+│     ├─ street : string
+│     ├─ city : string
+│     └─ zip : string
+├─ name : string
+├─ age : number
+├─ address 🔗 [Ref: #/definitions/address] : object
+│  ├─ street : string
+│  ├─ city : string
+│  └─ zip : string
+├─ title : string
+└─ type : string
+=== showTypes=true, treeStyle=ascii ===
+sample-schema.json
++- [Definitions] : object
+|  +- address : object
+|     +- street : string
+|     +- city : string
+|     +- zip : string
++- name : string
++- age : number
++- address 🔗 [Ref: #/definitions/address] : object
+|  +- street : string
+|  +- city : string
+|  +- zip : string
++- title : string
++- type : string
+=== showTypes=false, treeStyle=unicode ===
+sample-schema.json
+├─ [Definitions]
+│  └─ address
+│     ├─ street
+│     ├─ city
+│     └─ zip
+├─ name
+├─ age
+├─ address 🔗 [Ref: #/definitions/address]
+│  ├─ street
+│  ├─ city
+│  └─ zip
+├─ title
+└─ type
+=== showTypes=false, treeStyle=ascii ===
+sample-schema.json
++- [Definitions]
+|  +- address
+|     +- street
+|     +- city
+|     +- zip
++- name
++- age
++- address 🔗 [Ref: #/definitions/address]
+|  +- street
+|  +- city
+|  +- zip
++- title
++- type

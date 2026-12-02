@@ -1,0 +1,20 @@
+format	xml
+["sample.xml"]	sample.xml	root
+["sample.xml","catalog"]	catalog	object				{"version":"1.0"}
+["sample.xml","catalog","@version"]	@version	value	string	"1.0"
+["sample.xml","catalog","book"]	book	object				{"id":"b1","lang":"en"}
+["sample.xml","catalog","book","@id"]	@id	value	string	"b1"
+["sample.xml","catalog","book","@lang"]	@lang	value	string	"en"
+["sample.xml","catalog","book","title"]	title	value	string	"Alpha"		{}
+["sample.xml","catalog","book","author"]	author	value	string	"Ann"		{}
+["sample.xml","catalog","book","price"]	price	value	number	1200		{}
+["sample.xml","catalog","book"]	book	object				{"id":"b2","lang":"ja"}
+["sample.xml","catalog","book","@id"]	@id	value	string	"b2"
+["sample.xml","catalog","book","@lang"]	@lang	value	string	"ja"
+["sample.xml","catalog","book","title"]	title	value	string	"Beta"		{}
+["sample.xml","catalog","book","author"]	author	value	string	"Bob"		{}
+["sample.xml","catalog","book","price"]	price	value	number	1500		{}
+["sample.xml","catalog","magazine"]	magazine	object				{"id":"m1"}
+["sample.xml","catalog","magazine","@id"]	@id	value	string	"m1"
+["sample.xml","catalog","magazine","title"]	title	value	string	"Gamma"		{}
+["sample.xml","catalog","magazine","issue"]	issue	value	number	42		{}

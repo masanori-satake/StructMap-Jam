@@ -2,6 +2,12 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.8] - 2026-12-02
+
+### 追加 (Added)
+- Added golden (characterization) tests that pin the exact outputs of the current implementation — tree structure, rendered copy text, and tree-view item labels — for representative samples of all eight supported formats, plus large YAML/JSON samples. No product code is changed; these tests are the non-degradation baseline for the upcoming StructMap-Jam 2.0.0 work.
+- 現行実装の出力（ツリー構造、コピー用レンダリング文字列、ツリービューの項目ラベル）を、対応8形式の代表サンプルと比較的大きな YAML/JSON サンプルで固定するゴールデン（特性）テストを追加した。製品コードの変更はない。今後の StructMap-Jam 2.0.0 開発における非デグレードの証拠として使う。
+
 ## [1.9.7] - 2026-11-22
 
 ### セキュリティ (Security)

@@ -1,0 +1,38 @@
+=== showTypes=true ===
+sample.md
+  Frontmatter (YAML)
+    title : string :: StructMap Sample
+    version : number :: 2
+    tags : array
+      [0] : string :: alpha
+      [1] : string :: beta
+  Content (Markdown)
+    Overview
+      Goals
+        Short Term
+        Long Term
+      Goals
+    Details
+      Implementation
+        Parser
+        Renderer
+      Implementation
+=== showTypes=false ===
+sample.md
+  Frontmatter (YAML)
+    title :: StructMap Sample
+    version :: 2
+    tags
+      [0] :: alpha
+      [1] :: beta
+  Content (Markdown)
+    Overview
+      Goals
+        Short Term
+        Long Term
+      Goals
+    Details
+      Implementation
+        Parser
+        Renderer
+      Implementation

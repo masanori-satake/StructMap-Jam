@@ -1,0 +1,40 @@
+=== showTypes=true ===
+sample.xml
+  catalog : object
+    @version : string :: 1.0
+    book : object
+      @id : string :: b1
+      @lang : string :: en
+      title : string :: Alpha
+      author : string :: Ann
+      price : number :: 1200
+    book : object
+      @id : string :: b2
+      @lang : string :: ja
+      title : string :: Beta
+      author : string :: Bob
+      price : number :: 1500
+    magazine : object
+      @id : string :: m1
+      title : string :: Gamma
+      issue : number :: 42
+=== showTypes=false ===
+sample.xml
+  catalog
+    @version :: 1.0
+    book
+      @id :: b1
+      @lang :: en
+      title :: Alpha
+      author :: Ann
+      price :: 1200
+    book
+      @id :: b2
+      @lang :: ja
+      title :: Beta
+      author :: Bob
+      price :: 1500
+    magazine
+      @id :: m1
+      title :: Gamma
+      issue :: 42

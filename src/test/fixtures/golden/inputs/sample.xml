@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog version="1.0">
+  <book id="b1" lang="en">
+    <title>Alpha</title>
+    <author>Ann</author>
+    <price>1200</price>
+  </book>
+  <book id="b2" lang="ja">
+    <title>Beta</title>
+    <author>Bob</author>
+    <price>1500</price>
+  </book>
+  <magazine id="m1">
+    <title>Gamma</title>
+    <issue>42</issue>
+  </magazine>
+</catalog>

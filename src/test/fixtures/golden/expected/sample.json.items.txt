@@ -1,0 +1,178 @@
+=== showTypes=true ===
+sample.json
+  name : string :: StructMap
+  version : number :: 1
+  enabled : boolean :: true
+  nothing : null :: null
+  emptyObject : object
+  emptyArray : array
+  server : object
+    host : string :: localhost
+    port : number :: 8080
+    options : object
+      tls : boolean :: false
+      retries : number :: 3
+  tags : array
+    [0] : string :: alpha
+    [1] : string :: beta
+    [2] : string :: gamma
+  items : array
+    [0] : number :: 0
+    [1] : number :: 1
+    [2] : number :: 2
+    [3] : number :: 3
+    [4] : number :: 4
+    [5] : number :: 5
+    [6] : number :: 6
+    [7] : number :: 7
+    [8] : number :: 8
+    [9] : number :: 9
+    [10] : number :: 10
+    [11] : number :: 11
+    [12] : number :: 12
+    [13] : number :: 13
+    [14] : number :: 14
+    [15] : number :: 15
+    [16] : number :: 16
+    [17] : number :: 17
+    [18] : number :: 18
+    [19] : number :: 19
+    [20] : number :: 20
+    [21] : number :: 21
+    [22] : number :: 22
+    [23] : number :: 23
+    [24] : number :: 24
+    [25] : number :: 25
+    [26] : number :: 26
+    [27] : number :: 27
+    [28] : number :: 28
+    [29] : number :: 29
+    [30] : number :: 30
+    [31] : number :: 31
+    [32] : number :: 32
+    [33] : number :: 33
+    [34] : number :: 34
+    [35] : number :: 35
+    [36] : number :: 36
+    [37] : number :: 37
+    [38] : number :: 38
+    [39] : number :: 39
+    [40] : number :: 40
+    [41] : number :: 41
+    [42] : number :: 42
+    [43] : number :: 43
+    [44] : number :: 44
+    [45] : number :: 45
+    [46] : number :: 46
+    [47] : number :: 47
+    [48] : number :: 48
+    [49] : number :: 49
+    [50 .. 59]
+      [50] : number :: 50
+      [51] : number :: 51
+      [52] : number :: 52
+      [53] : number :: 53
+      [54] : number :: 54
+      [55] : number :: 55
+      [56] : number :: 56
+      [57] : number :: 57
+      [58] : number :: 58
+      [59] : number :: 59
+  users : array
+    [0] : object
+      id : number :: 1
+      name : string :: Ann
+      admin : boolean :: true
+    [1] : object
+      id : number :: 2
+      name : string :: Bob
+      admin : boolean :: false
+=== showTypes=false ===
+sample.json
+  name :: StructMap
+  version :: 1
+  enabled :: true
+  nothing :: null
+  emptyObject {}
+  emptyArray []
+  server
+    host :: localhost
+    port :: 8080
+    options
+      tls :: false
+      retries :: 3
+  tags
+    [0] :: alpha
+    [1] :: beta
+    [2] :: gamma
+  items
+    [0] :: 0
+    [1] :: 1
+    [2] :: 2
+    [3] :: 3
+    [4] :: 4
+    [5] :: 5
+    [6] :: 6
+    [7] :: 7
+    [8] :: 8
+    [9] :: 9
+    [10] :: 10
+    [11] :: 11
+    [12] :: 12
+    [13] :: 13
+    [14] :: 14
+    [15] :: 15
+    [16] :: 16
+    [17] :: 17
+    [18] :: 18
+    [19] :: 19
+    [20] :: 20
+    [21] :: 21
+    [22] :: 22
+    [23] :: 23
+    [24] :: 24
+    [25] :: 25
+    [26] :: 26
+    [27] :: 27
+    [28] :: 28
+    [29] :: 29
+    [30] :: 30
+    [31] :: 31
+    [32] :: 32
+    [33] :: 33
+    [34] :: 34
+    [35] :: 35
+    [36] :: 36
+    [37] :: 37
+    [38] :: 38
+    [39] :: 39
+    [40] :: 40
+    [41] :: 41
+    [42] :: 42
+    [43] :: 43
+    [44] :: 44
+    [45] :: 45
+    [46] :: 46
+    [47] :: 47
+    [48] :: 48
+    [49] :: 49
+    [50 .. 59]
+      [50] :: 50
+      [51] :: 51
+      [52] :: 52
+      [53] :: 53
+      [54] :: 54
+      [55] :: 55
+      [56] :: 56
+      [57] :: 57
+      [58] :: 58
+      [59] :: 59
+  users
+    [0]
+      id :: 1
+      name :: Ann
+      admin :: true
+    [1]
+      id :: 2
+      name :: Bob
+      admin :: false

@@ -1,0 +1,26 @@
+app:
+  name: structmap
+  version: 1.9.7
+  debug: false
+server:
+  host: localhost
+  port: 8080
+  endpoints:
+    - path: /api
+      method: GET
+    - path: /health
+      method: GET
+features:
+  - search
+  - jump
+  - copy
+limits:
+  maxFileSizeMB: 5
+  maxArrayItems: 50
+  nested:
+    level1:
+      level2:
+        level3: deep
+emptyMap: {}
+emptyList: []
+nothing: null

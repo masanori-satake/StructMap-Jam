@@ -1,0 +1,50 @@
+=== showTypes=true ===
+sample.toml
+  title : string :: StructMap Sample
+  server : object
+    host : string :: localhost
+    port : number :: 8080
+    enabled : boolean :: true
+    tls : object
+      enabled : boolean :: false
+      ciphers : array
+        [0] : string :: TLS_AES_128_GCM_SHA256
+        [1] : string :: TLS_AES_256_GCM_SHA384
+  limits : object
+    maxFileSizeMB : number :: 5
+    ratios : array
+      [0] : number :: 0.5
+      [1] : number :: 1
+      [2] : number :: 1.5
+  products : array
+    [0] : object
+      name : string :: alpha
+      price : number :: 100
+    [1] : object
+      name : string :: beta
+      price : number :: 200
+=== showTypes=false ===
+sample.toml
+  title :: StructMap Sample
+  server
+    host :: localhost
+    port :: 8080
+    enabled :: true
+    tls
+      enabled :: false
+      ciphers
+        [0] :: TLS_AES_128_GCM_SHA256
+        [1] :: TLS_AES_256_GCM_SHA384
+  limits
+    maxFileSizeMB :: 5
+    ratios
+      [0] :: 0.5
+      [1] :: 1
+      [2] :: 1.5
+  products
+    [0]
+      name :: alpha
+      price :: 100
+    [1]
+      name :: beta
+      price :: 200
