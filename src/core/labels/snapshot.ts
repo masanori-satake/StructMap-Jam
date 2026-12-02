@@ -1,0 +1,165 @@
+import { StructNode, StructTree } from '../model';
+import { resolvePins } from './anchor';
+import { LabelLedger, LabelPin } from './types';
+
+/**
+ * Metadata written at the top of a snapshot so the agent can judge
+ * which file the tree belongs to and how fresh it is.
+ */
+export interface SnapshotMeta {
+  /** Workspace-relative path of the target file. */
+  file: string;
+  /** ISO 8601 timestamp of when the snapshot was generated. */
+  generatedAt: string;
+  /** ISO 8601 timestamp of the target file's last modification, when known. */
+  sourceModifiedAt?: string;
+}
+
+/**
+ * Formats a node's label the same way TreeRenderer does with types
+ * shown: the snapshot uses one canonical form (types on, root shown,
+ * unicode branches) regardless of the user's current view settings,
+ * so the agent always reads the same shape.
+ */
+function formatSnapshotLabel(node: StructNode): string {
+  if (node.isRange) {
+    return node.name;
+  }
+  if (node.nodeType === 'array' || node.nodeType === 'object') {
+    return `${node.name} : ${node.nodeType}`;
+  }
+  if (node.nodeType === 'value') {
+    return node.valueType ? `${node.name} : ${node.valueType}` : node.name;
+  }
+  return node.name;
+}
+
+function pinSuffix(pin: LabelPin): string {
+  return ` (pin: ${pin.owner}, ${pin.status})`;
+}
+
+function renderChildren(
+  children: StructNode[],
+  indentPrefix: string,
+  pinByNode: Map<StructNode, LabelPin>,
+  lines: string[]
+): void {
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    const isLast = i === children.length - 1;
+    const connector = isLast ? '└─ ' : '├─ ';
+    const childIndent = indentPrefix + (isLast ? '   ' : '│  ');
+
+    const pin = pinByNode.get(child);
+    let line = indentPrefix + connector;
+    if (pin) {
+      line += `[${pin.label}] `;
+    }
+    line += formatSnapshotLabel(child);
+    if (pin) {
+      line += pinSuffix(pin);
+    }
+    lines.push(line);
+
+    if (pin && pin.note) {
+      lines.push(`${childIndent}note: ${pin.note}`);
+    }
+
+    if (child.children && child.children.length > 0) {
+      renderChildren(child.children, childIndent, pinByNode, lines);
+    }
+  }
+}
+
+/**
+ * Renders the snapshot text (Markdown) for one target file: header
+ * metadata, the tree with pin labels annotated in the same layout
+ * TreeRenderer produces, a Pins section listing every active pin
+ * with its full anchor path (so the agent can build ops from it),
+ * and the retired labels.
+ *
+ * The ledger may be undefined (no pins yet): the tree is still
+ * rendered, with empty Pins / Retired sections.
+ */
+export function renderSnapshot(
+  tree: StructTree,
+  ledger: LabelLedger | undefined,
+  meta: SnapshotMeta
+): string {
+  const lines: string[] = [];
+  lines.push('# StructMap snapshot');
+  lines.push('');
+  lines.push(`- File: ${meta.file}`);
+  lines.push(`- Format: ${tree.sourceFormat}`);
+  lines.push(`- Generated: ${meta.generatedAt}`);
+  if (meta.sourceModifiedAt) {
+    lines.push(`- Source modified: ${meta.sourceModifiedAt}`);
+  }
+  lines.push('');
+  lines.push('## Tree');
+  lines.push('');
+
+  const pinByNode = new Map<StructNode, LabelPin>();
+  if (ledger) {
+    const resolved = resolvePins(ledger, tree.root);
+    const pinByLabel = new Map(ledger.pins.map((pin) => [pin.label, pin]));
+    for (const [label, node] of resolved) {
+      const pin = pinByLabel.get(label);
+      if (pin) {
+        pinByNode.set(node, pin);
+      }
+    }
+  }
+
+  const rootPin = pinByNode.get(tree.root);
+  let rootLine = rootPin ? `[${rootPin.label}] ` : '';
+  rootLine += formatSnapshotLabel(tree.root);
+  if (rootPin) {
+    rootLine += pinSuffix(rootPin);
+  }
+  lines.push(rootLine);
+  if (tree.root.children && tree.root.children.length > 0) {
+    renderChildren(tree.root.children, '', pinByNode, lines);
+  }
+
+  lines.push('');
+  lines.push('## Pins');
+  lines.push('');
+  const pins = ledger ? ledger.pins : [];
+  if (pins.length === 0) {
+    lines.push('(none)');
+  } else {
+    const resolvedLabels = new Set<string>();
+    if (ledger) {
+      for (const label of resolvePins(ledger, tree.root).keys()) {
+        resolvedLabels.add(label);
+      }
+    }
+    for (const pin of pins) {
+      let entry =
+        `- ${pin.label}: path=${JSON.stringify(pin.path)}, ` +
+        `occurrence=${pin.occurrence}, owner=${pin.owner}, status=${pin.status}`;
+      if (!resolvedLabels.has(pin.label)) {
+        entry += ' (anchor not found in the current tree)';
+      }
+      lines.push(entry);
+      if (pin.note) {
+        lines.push(`  note: ${pin.note}`);
+      }
+    }
+  }
+
+  lines.push('');
+  lines.push('## Retired labels');
+  lines.push('');
+  const retired = ledger ? ledger.retired : [];
+  if (retired.length === 0) {
+    lines.push('(none)');
+  } else {
+    for (const entry of retired) {
+      lines.push(`- ${entry.label}: ${entry.reason} (${entry.retiredAt})`);
+    }
+  }
+
+  return lines.join('\n') + '\n';
+}

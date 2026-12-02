@@ -22,6 +22,13 @@ export interface PinDecorationSource {
     document: vscode.TextDocument,
     root: StructNode
   ): Map<StructNode, LabelPin> | undefined;
+  /**
+   * Optional hook invoked after a tree was built for a document
+   * (and its pins resolved through getNodePins). Implementations
+   * may use it to publish the tree, e.g. as an agent-facing
+   * snapshot. Sources that do not need it simply omit it.
+   */
+  onTreeBuilt?(document: vscode.TextDocument, tree: StructTree): void;
 }
 
 /**
@@ -348,6 +355,21 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
   }
 
   /**
+   * The most recently built tree together with its target document,
+   * or undefined when no tree has been built successfully yet. Used
+   * by the ops processor to validate anchors against the live
+   * (possibly unsaved) document instead of the on-disk content.
+   */
+  public getRetainedTree():
+    | { document: vscode.TextDocument; tree: StructTree }
+    | undefined {
+    if (!this.lastDocument || !this.lastTree) {
+      return undefined;
+    }
+    return { document: this.lastDocument, tree: this.lastTree };
+  }
+
+  /**
    * Computes the pin anchor for a node of the most recently built
    * tree: its path tail and its occurrence index among pinnable
    * nodes sharing that tail. Returns undefined when the node does
@@ -479,6 +501,9 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         this.nodePins = this.pinSource
           ? this.pinSource.getNodePins(targetDocument, parseResult.tree.root)
           : undefined;
+        if (this.pinSource && this.pinSource.onTreeBuilt) {
+          this.pinSource.onTreeBuilt(targetDocument, parseResult.tree);
+        }
         if (viewState.showRoot) {
           return [this.createNodeItem(parseResult.tree.root, viewState, undefined, parseResult.tree.sourceFormat)];
         } else {

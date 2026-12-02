@@ -2,6 +2,12 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.11] - 2026-12-02
+
+### 追加 (Added)
+- Added the agent-facing half of the pin layer: the extension now writes a per-file snapshot of the labelled tree to `.structmap/snapshot/` (metadata, the tree with pin labels/owners/states/notes, full anchor paths for every pin, and retired labels), and applies agent operations dropped into `.structmap/ops/`. Only three operations are accepted — `pin.add` (the extension issues the label), `pin.removeOwn`, and `pin.declareResolved` — and ownership is enforced by the extension: an op that would remove a human's pin is rejected. Every outcome (applied / failed / rejected) is recorded in `.structmap/ops-result.jsonl`. All ledger writes still go through the extension alone, and files outside any workspace remain outside the pin layer.
+- ピン機能のエージェント側の受け口を追加した。拡張がファイル単位のスナップショット（メタ情報、ラベル・所有者・状態・メモを併記した木、全ピンのアンカー パス、退役ラベル）を `.structmap/snapshot/` に書き出すようになり、`.structmap/ops/` に置かれたエージェントの操作を適用するようになった。受理する操作は `pin.add`（ラベルの払い出しは拡張が行う）、`pin.removeOwn`、`pin.declareResolved` の3種のみで、所有権は拡張側で強制する（人のピンを削除しようとする操作は拒否する）。適用結果（applied / failed / rejected）はすべて `.structmap/ops-result.jsonl` に記録される。台帳の書き手は引き続き拡張のみであり、ワークスペース外のファイルはピン機能の対象外のままである。
+
 ## [1.9.10] - 2026-12-02
 
 ### 追加 (Added)

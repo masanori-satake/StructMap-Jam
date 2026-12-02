@@ -7,6 +7,7 @@ import { TreeExpansionState } from '../view/TreeExpansionState';
 import { VisibleTreeProjection } from '../view/VisibleTreeProjection';
 import { structMapTreeView, updateTreeStyleDescription } from '../view/StructMapView';
 import { registerPinCommands } from '../labels/pinCommands';
+import { OpsProcessor } from '../labels/OpsProcessor';
 import { clampMaxArrayItems, clampMaxFileSizeMB } from '../../utils/configClamp';
 
 /**
@@ -309,6 +310,17 @@ export function registerCommands(
         treeView,
         ledgerStore: pinStore,
       });
+      // Agent ops inbox: applies the agent's pin operations from
+      // `.structmap/ops/` through the same ledger store, so the
+      // extension stays the only writer of ledger files.
+      const opsProcessor = new OpsProcessor({
+        ledgerStore: pinStore,
+        structMapService,
+        getLiveTree: () => treeDataProvider.getRetainedTree(),
+        refresh: () => treeDataProvider.refresh(),
+      });
+      context.subscriptions.push(opsProcessor);
+      opsProcessor.start();
     }
   }
 }
