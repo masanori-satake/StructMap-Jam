@@ -11,11 +11,12 @@ import {
   parseLedger,
   PinOwner,
   removePin as removePinFromLedger,
+  renderSnapshot,
   resolvePins,
   retireUnresolvablePins,
   serializeLedger,
 } from '../../core/labels';
-import { StructNode } from '../../core';
+import { StructNode, StructTree } from '../../core';
 import type { PinDecorationSource } from '../providers/StructMapTreeProvider';
 
 /**
@@ -76,6 +77,22 @@ export function ledgerFileNameFor(relativePath: string): string {
 }
 
 /**
+ * Deterministic snapshot file name for a workspace-relative path:
+ * the same hash prefix as the ledger file, with a `.md` extension
+ * (the base name's own extension is dropped to avoid `spec.md.md`).
+ */
+export function snapshotFileNameFor(relativePath: string): string {
+  const hash = crypto
+    .createHash('sha256')
+    .update(relativePath, 'utf8')
+    .digest('hex')
+    .slice(0, 16);
+  const base = relativePath.split('/').pop() ?? 'file';
+  const safeBase = base.replace(/[^\w.-]+/g, '_').replace(/\.[^.]*$/, '');
+  return `${hash}-${safeBase}.md`;
+}
+
+/**
  * Computes the .gitignore content that hides the .structmap folder,
  * or undefined when the entry is already present (no change needed).
  * A missing .gitignore is treated as empty so one can be created.
@@ -98,6 +115,30 @@ export function gitignoreContentWithStructMap(
 }
 
 /**
+ * Best-effort: makes sure the workspace's .gitignore hides the
+ * `.structmap/` folder. Never throws; hiding the folder must not
+ * fail the operation that needed the folder in the first place.
+ */
+export function ensureStructMapGitignore(folderFsPath: string): void {
+  const gitignorePath = path.join(folderFsPath, '.gitignore');
+  let existing: string | undefined;
+  try {
+    existing = fs.readFileSync(gitignorePath, 'utf8');
+  } catch {
+    existing = undefined;
+  }
+  const updated = gitignoreContentWithStructMap(existing);
+  if (updated === undefined) {
+    return;
+  }
+  try {
+    fs.writeFileSync(gitignorePath, updated, 'utf8');
+  } catch {
+    // Best-effort only.
+  }
+}
+
+/**
  * Reads and writes per-file pin ledgers under the workspace's
  * `.structmap/labels/` folder. The extension is the only writer of
  * ledger files; this store is the single access point.
@@ -107,7 +148,16 @@ export function gitignoreContentWithStructMap(
  */
 export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   private readonly cache = new Map<string, LabelLedger | undefined>();
+  private readonly snapshotCache = new Map<string, string>();
   private watcher: vscode.FileSystemWatcher | undefined;
+  /**
+   * Whether the pin layer is live (activated through the real
+   * extension path). Snapshot publishing is a workspace-writing
+   * side effect, so it only happens while live: merely constructing
+   * a provider or store (tests, embeddings) decorates trees but
+   * never writes `.structmap` content into a workspace.
+   */
+  private live = false;
   private refreshHandler: (() => void) | undefined;
   private pendingRetiredLabels: string[] = [];
   private retiredTimer: ReturnType<typeof setTimeout> | undefined;
@@ -127,9 +177,11 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   /**
    * Starts watching ledger files for external changes. Changes made
    * through this store itself also surface here; they only cost one
-   * extra refresh because retirement converges.
+   * extra refresh because retirement converges. Going live also
+   * enables snapshot publishing (see onTreeBuilt).
    */
   public startWatching(): void {
+    this.live = true;
     if (this.watcher) {
       return;
     }
@@ -198,25 +250,27 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   }
 
   private ensureGitignore(folderFsPath: string): void {
-    const gitignorePath = path.join(folderFsPath, '.gitignore');
-    let existing: string | undefined;
-    try {
-      existing = fs.readFileSync(gitignorePath, 'utf8');
-    } catch {
-      existing = undefined;
-    }
-    const updated = gitignoreContentWithStructMap(existing);
-    if (updated === undefined) {
-      return;
-    }
-    try {
-      fs.writeFileSync(gitignorePath, updated, 'utf8');
-    } catch {
-      // Hiding the folder from git is best-effort; the ledger itself
-      // has already been written by the time this runs in saveLedger
-      // callers that create the directory first. Never fail the pin
-      // operation over a .gitignore problem.
-    }
+    ensureStructMapGitignore(folderFsPath);
+  }
+
+  /**
+   * Loads the ledger for an explicit target (used by the ops
+   * processor, which works from workspace-relative paths rather
+   * than documents). Returns undefined when no ledger exists or the
+   * stored ledger does not belong to the target file.
+   */
+  public getLedgerByTarget(target: LedgerTarget): LabelLedger | undefined {
+    return this.loadLedger(target);
+  }
+
+  /**
+   * Persists the ledger for an explicit target. Together with
+   * getLedgerByTarget this keeps every ledger write inside this
+   * store, so UI operations and ops applications stay serialised
+   * through one writer.
+   */
+  public saveLedgerByTarget(target: LedgerTarget, ledger: LabelLedger): void {
+    this.saveLedger(target, ledger);
   }
 
   /**
@@ -348,6 +402,80 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
       }
     }
     return byNode;
+  }
+
+  /**
+   * PinDecorationSource hook invoked by the provider after a tree
+   * was built (and pins were resolved/retired through getNodePins):
+   * writes the agent-facing snapshot for the document's file. The
+   * snapshot is written even when no ledger exists yet — it is the
+   * agent's entry point for placing its first pin. Publishing only
+   * happens while the pin layer is live (startWatching was called
+   * through activation).
+   */
+  public onTreeBuilt(document: vscode.TextDocument, tree: StructTree): void {
+    if (!this.live) {
+      return;
+    }
+    const target = this.resolveTarget(document);
+    if (!target) {
+      return;
+    }
+    const ledger = this.loadLedger(target);
+    this.writeSnapshotForTree(target, tree, ledger);
+  }
+
+  private snapshotFilePath(target: LedgerTarget): string {
+    return path.join(
+      target.folder.uri.fsPath,
+      '.structmap',
+      'snapshot',
+      snapshotFileNameFor(target.relativePath)
+    );
+  }
+
+  /**
+   * Renders and writes the snapshot for a target file. The write is
+   * skipped when the substantive content (everything except the
+   * Generated timestamp) is unchanged since the last write, so
+   * frequent tree rebuilds do not churn the file. Best-effort: a
+   * failed write never breaks the tree or the pin operations.
+   */
+  public writeSnapshotForTree(
+    target: LedgerTarget,
+    tree: StructTree,
+    ledger: LabelLedger | undefined
+  ): void {
+    if (!this.live) {
+      return;
+    }
+    const filePath = this.snapshotFilePath(target);
+    let sourceModifiedAt: string | undefined;
+    try {
+      const stat = fs.statSync(
+        path.join(target.folder.uri.fsPath, target.relativePath)
+      );
+      sourceModifiedAt = stat.mtime.toISOString();
+    } catch {
+      sourceModifiedAt = undefined;
+    }
+    const content = renderSnapshot(tree, ledger, {
+      file: target.relativePath,
+      generatedAt: new Date().toISOString(),
+      sourceModifiedAt,
+    });
+    const substantive = content.replace(/^- Generated: .*$/m, '- Generated:');
+    if (this.snapshotCache.get(filePath) === substantive) {
+      return;
+    }
+    try {
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      this.ensureGitignore(target.folder.uri.fsPath);
+      fs.writeFileSync(filePath, content, 'utf8');
+      this.snapshotCache.set(filePath, substantive);
+    } catch {
+      // The snapshot is an agent convenience; never fail over it.
+    }
   }
 
   /**

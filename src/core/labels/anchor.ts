@@ -47,23 +47,76 @@ export function collectPinnableNodes(root: StructNode): StructNode[] {
 }
 
 /**
- * Resolves the node a pin points at: the occurrence-th pinnable node
- * whose path tail equals the pin's anchor path tail. Returns undefined
- * when the anchor no longer exists in the tree (the pin is then a
- * retirement candidate).
+ * Resolves the node an anchor (path + occurrence) points at: the
+ * occurrence-th pinnable node whose path tail equals the anchor's
+ * path tail. Returns undefined when no pinnable node matches.
  */
-export function resolvePinTarget(root: StructNode, pin: LabelPin): StructNode | undefined {
-  const tail = anchorTail(pin.path);
+export function resolveAnchor(
+  root: StructNode,
+  path: string[],
+  occurrence: number
+): StructNode | undefined {
+  const tail = anchorTail(path);
   let seen = 0;
   for (const node of collectPinnableNodes(root)) {
     if (sameSegments(anchorTail(node.path), tail)) {
-      if (seen === pin.occurrence) {
+      if (seen === occurrence) {
         return node;
       }
       seen += 1;
     }
   }
   return undefined;
+}
+
+/**
+ * Collects every node of a tree in parse (pre-order) sequence,
+ * including the root and range summary nodes.
+ */
+export function collectAllNodes(root: StructNode): StructNode[] {
+  const nodes: StructNode[] = [];
+  const visit = (node: StructNode): void => {
+    nodes.push(node);
+    for (const child of node.children) {
+      visit(child);
+    }
+  };
+  visit(root);
+  return nodes;
+}
+
+/**
+ * Finds the occurrence-th node (among all nodes, pinnable or not)
+ * whose path tail equals the anchor's path tail. Used to distinguish
+ * "the anchor position exists but is not a pin target" (root or
+ * range node) from "the anchor is simply gone".
+ */
+export function findAnchorNode(
+  root: StructNode,
+  path: string[],
+  occurrence: number
+): StructNode | undefined {
+  const tail = anchorTail(path);
+  let seen = 0;
+  for (const node of collectAllNodes(root)) {
+    if (sameSegments(anchorTail(node.path), tail)) {
+      if (seen === occurrence) {
+        return node;
+      }
+      seen += 1;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Resolves the node a pin points at: the occurrence-th pinnable node
+ * whose path tail equals the pin's anchor path tail. Returns undefined
+ * when the anchor no longer exists in the tree (the pin is then a
+ * retirement candidate).
+ */
+export function resolvePinTarget(root: StructNode, pin: LabelPin): StructNode | undefined {
+  return resolveAnchor(root, pin.path, pin.occurrence);
 }
 
 /**

@@ -3,3 +3,5 @@ export * from './labelSequence';
 export * from './ledger';
 export * from './anchor';
 export * from './io';
+export * from './snapshot';
+export * from './ops';
