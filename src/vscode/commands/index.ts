@@ -6,6 +6,7 @@ import { ViewStateManager } from '../state/ViewState';
 import { TreeExpansionState } from '../view/TreeExpansionState';
 import { VisibleTreeProjection } from '../view/VisibleTreeProjection';
 import { structMapTreeView, updateTreeStyleDescription } from '../view/StructMapView';
+import { registerPinCommands } from '../labels/pinCommands';
 import { clampMaxArrayItems, clampMaxFileSizeMB } from '../../utils/configClamp';
 
 /**
@@ -293,4 +294,21 @@ export function registerCommands(
       }
     )
   );
+
+  // Pin layer wiring. This runs only when a tree view is at hand
+  // (the real activation path): the provider's ledger store starts
+  // watching for external ledger changes, and the pin commands are
+  // registered against the view. Registrations above are untouched,
+  // so callers without a tree view see exactly the same commands.
+  if (treeView) {
+    const pinStore = treeDataProvider.activatePinLayer();
+    if (pinStore) {
+      context.subscriptions.push(pinStore);
+      registerPinCommands(context, {
+        treeDataProvider,
+        treeView,
+        ledgerStore: pinStore,
+      });
+    }
+  }
 }

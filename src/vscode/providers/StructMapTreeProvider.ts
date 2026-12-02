@@ -1,7 +1,39 @@
 import * as vscode from 'vscode';
-import { isParseError, isParseSuccess, ParseError, ParseErrorCode, SourceFormat, StructMapService, StructNode } from '../../core';
+import { isParseError, isParseSuccess, ParseError, ParseErrorCode, SourceFormat, StructMapService, StructNode, StructTree } from '../../core';
+import { collectPinnableNodes, LabelPin } from '../../core/labels';
+import { LedgerStore } from '../labels/LedgerStore';
 import { DEFAULT_VIEW_STATE, ViewState, ViewStateManager } from '../state/ViewState';
 import { clampMaxArrayItems, clampMaxFileSizeMB } from '../../utils/configClamp';
+
+/**
+ * Source of pin decorations for the tree, implemented by the ledger
+ * store. Kept as an interface so the provider stays testable and the
+ * pin layer remains fully optional: without a source, items are
+ * built exactly as before.
+ */
+export interface PinDecorationSource {
+  /**
+   * Resolves the pins of the document's ledger against a freshly
+   * parsed tree root, keyed by node. Returns undefined when the pin
+   * layer does not apply to the document. Implementations may retire
+   * pins whose anchors no longer resolve.
+   */
+  getNodePins(
+    document: vscode.TextDocument,
+    root: StructNode
+  ): Map<StructNode, LabelPin> | undefined;
+}
+
+/**
+ * Whether two node paths identify the same anchor position: the
+ * tails (everything after the file-name element) must be equal.
+ */
+function samePathTail(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  return a.every((segment, i) => segment === b[i]);
+}
 
 /**
  * Gets the ThemeIcon corresponding to a StructNode's nodeType according to requirements.
@@ -87,6 +119,8 @@ export class StructTreeItem extends vscode.TreeItem {
   public readonly parent?: StructTreeItem;
   /** Source format of the tree this item belongs to (used to mask .env values). */
   public readonly sourceFormat?: SourceFormat;
+  /** The pin attached to this item's node, set via applyPin. */
+  public pin?: LabelPin;
 
   /**
    * Constructs a StructTreeItem for a StructNode.
@@ -155,6 +189,41 @@ export class StructTreeItem extends vscode.TreeItem {
   }
 
   /**
+   * Attaches a pin to this item: the label is prefixed with the
+   * pin's display label (`[A] `), the icon switches to a bookmark
+   * (a check for pins the agent declared handled), the context
+   * value marks the item as pinned for menu visibility, and the
+   * tooltip describes the pin. The description is left untouched.
+   * Items without a pin keep their original appearance exactly.
+   */
+  public applyPin(pin: LabelPin): void {
+    this.pin = pin;
+    const t = (str: string, ...args: Array<string | number>) =>
+      vscode.l10n?.t ? vscode.l10n.t(str, ...args) : str;
+    const baseLabel = typeof this.label === 'string' ? this.label : '';
+    let displayLabel = `[${pin.label}] ${baseLabel}`;
+    if (pin.status === 'resolvedDeclared') {
+      displayLabel += ` ${t('(done)')}`;
+    }
+    this.label = displayLabel;
+    this.iconPath = new vscode.ThemeIcon(
+      pin.status === 'resolvedDeclared' ? 'check' : 'bookmark'
+    );
+    this.contextValue = 'structMapPinnedNodeItem';
+
+    const tooltipLines: string[] = [
+      t('Pin {0}', pin.label) + (pin.owner === 'agent' ? ` ${t('(by agent)')}` : ''),
+    ];
+    if (pin.note) {
+      tooltipLines.push(pin.note);
+    }
+    if (pin.status === 'resolvedDeclared') {
+      tooltipLines.push(t('Declared as handled by the agent.'));
+    }
+    this.tooltip = tooltipLines.join('\n');
+  }
+
+  /**
    * Factory method to create an error/status StructTreeItem.
    */
   public static createError(label: string, tooltip?: string): StructTreeItem {
@@ -172,13 +241,55 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     this._onDidChangeTreeData.event;
 
   private lastDocument: vscode.TextDocument | undefined;
+  /** The most recently built tree, retained for pin anchor computation. */
+  private lastTree: StructTree | undefined;
+  /** Pins resolved against lastTree, keyed by node. */
+  private nodePins: Map<StructNode, LabelPin> | undefined;
+  /** The decoration source in use (injected or the default store). */
+  private readonly pinSource: PinDecorationSource;
+  /**
+   * The ledger store backing the pin layer when it is a real store
+   * (the default, or an injected LedgerStore). Undefined for other
+   * injected sources, in which case the pin commands stay inactive.
+   */
+  private readonly pinStore: LedgerStore | undefined;
 
   constructor(
     private readonly structMapService: StructMapService,
     private readonly getActiveTextEditor: () => vscode.TextEditor | undefined = () =>
       vscode.window.activeTextEditor,
-    private readonly viewStateManager?: ViewStateManager
-  ) {}
+    private readonly viewStateManager?: ViewStateManager,
+    pinSource?: PinDecorationSource
+  ) {
+    // The pin layer is built in: without an injected source the
+    // provider uses its own ledger store. Documents the store
+    // cannot resolve (no URI, outside any workspace) simply get no
+    // decorations, so existing behaviour is unchanged for them.
+    if (pinSource) {
+      this.pinSource = pinSource;
+      this.pinStore = pinSource instanceof LedgerStore ? pinSource : undefined;
+    } else {
+      const store = new LedgerStore();
+      this.pinSource = store;
+      this.pinStore = store;
+    }
+  }
+
+  /**
+   * Activates the pin layer's live parts: ledger file watching and
+   * refresh on external ledger changes. Returns the backing ledger
+   * store, or undefined when the pin source is not a real store.
+   * Called from command registration, which is where the extension
+   * context (for disposables) is available.
+   */
+  public activatePinLayer(): LedgerStore | undefined {
+    if (!this.pinStore) {
+      return undefined;
+    }
+    this.pinStore.setRefreshHandler(() => this.refresh());
+    this.pinStore.startWatching();
+    return this.pinStore;
+  }
 
   /**
    * Computes a stable key identifying a document, for comparisons in
@@ -221,9 +332,66 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         StructMapTreeProvider.documentKey(document)
     ) {
       this.lastDocument = undefined;
+      this.lastTree = undefined;
+      this.nodePins = undefined;
       return true;
     }
     return false;
+  }
+
+  /**
+   * Source format of the most recently built tree, or undefined
+   * when no tree has been built successfully yet.
+   */
+  public getLastSourceFormat(): SourceFormat | undefined {
+    return this.lastTree?.sourceFormat;
+  }
+
+  /**
+   * Computes the pin anchor for a node of the most recently built
+   * tree: its path tail and its occurrence index among pinnable
+   * nodes sharing that tail. Returns undefined when the node does
+   * not belong to the retained tree or is not pinnable.
+   */
+  public computePinAnchor(
+    node: StructNode
+  ): { pathTail: string[]; occurrence: number } | undefined {
+    if (!this.lastTree) {
+      return undefined;
+    }
+    const tail = node.path.slice(1);
+    let occurrence = 0;
+    for (const candidate of collectPinnableNodes(this.lastTree.root)) {
+      if (samePathTail(candidate.path.slice(1), tail)) {
+        if (candidate === node) {
+          return { pathTail: tail, occurrence };
+        }
+        occurrence += 1;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * Builds a tree item for a node, applying the pin decoration when
+   * the node carries a pin in the current tree. Root and range
+   * nodes, which cannot be pinned, get a distinct context value so
+   * the pin menu is not offered for them.
+   */
+  private createNodeItem(
+    node: StructNode,
+    viewState: ViewState,
+    parent: StructTreeItem | undefined,
+    sourceFormat: SourceFormat | undefined
+  ): StructTreeItem {
+    const item = new StructTreeItem(node, viewState, parent, sourceFormat);
+    const pin = this.nodePins?.get(node);
+    if (pin) {
+      item.applyPin(pin);
+    } else if (node.nodeType === 'root' || node.isRange) {
+      item.contextValue = 'structMapUnpinnableNodeItem';
+    }
+    return item;
   }
 
   /**
@@ -261,6 +429,8 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       // document so it survives later focus moves to non-text editors.
       this.lastDocument = targetDocument;
       if (!targetDocument) {
+        this.lastTree = undefined;
+        this.nodePins = undefined;
         return [
           StructTreeItem.createError(
             vscode.l10n?.t ? vscode.l10n.t('No Active Editor') : 'No Active Editor'
@@ -287,6 +457,8 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       );
 
       if (isParseError(parseResult)) {
+        this.lastTree = undefined;
+        this.nodePins = undefined;
         const displayLabel = getErrorDisplayLabel(parseResult);
         let tooltip = parseResult.message;
         if (parseResult.code === ParseErrorCode.FILE_TOO_LARGE) {
@@ -299,15 +471,25 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       }
 
       if (isParseSuccess(parseResult)) {
+        // Retain the tree for pin anchor computation and resolve the
+        // document's pins against it. Without a pin source, or when
+        // the pin layer does not apply to this document, nodePins is
+        // undefined and every item is built exactly as before.
+        this.lastTree = parseResult.tree;
+        this.nodePins = this.pinSource
+          ? this.pinSource.getNodePins(targetDocument, parseResult.tree.root)
+          : undefined;
         if (viewState.showRoot) {
-          return [new StructTreeItem(parseResult.tree.root, viewState, undefined, parseResult.tree.sourceFormat)];
+          return [this.createNodeItem(parseResult.tree.root, viewState, undefined, parseResult.tree.sourceFormat)];
         } else {
           return parseResult.tree.root.children.map(
-            (child) => new StructTreeItem(child, viewState, undefined, parseResult.tree.sourceFormat)
+            (child) => this.createNodeItem(child, viewState, undefined, parseResult.tree.sourceFormat)
           );
         }
       }
 
+      this.lastTree = undefined;
+      this.nodePins = undefined;
       return [
         StructTreeItem.createError(
           vscode.l10n?.t ? vscode.l10n.t('Parse Error') : 'Parse Error'
@@ -320,7 +502,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     }
 
     return element.node.children.map(
-      (child) => new StructTreeItem(child, viewState, element, element.sourceFormat)
+      (child) => this.createNodeItem(child, viewState, element, element.sourceFormat)
     );
   }
 }

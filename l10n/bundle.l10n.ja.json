@@ -14,5 +14,11 @@
   "Current: {0} MB\nLimit: {1} MB": "現在: {0} MB\n制限: {1} MB",
   "No active text editor to copy tree from.": "ツリー構造をコピーするアクティブなテキストエディタがありません。",
   "Unable to parse active document structure.": "アクティブなドキュメントの構造を解析できません。",
-  "StructMap tree copied to clipboard.": "StructMap ツリー構造をクリップボードにコピーしました。"
+  "StructMap tree copied to clipboard.": "StructMap ツリー構造をクリップボードにコピーしました。",
+  "(done)": "(済)",
+  "Pin {0}": "ピン {0}",
+  "(by agent)": "(エージェント)",
+  "Declared as handled by the agent.": "エージェントが対応済みと申告しました。",
+  "Note for pin {0} (optional)": "ピン {0} へのメモ（任意）",
+  "Retired pins whose targets no longer exist: {0}": "対象が無くなったためピンを退役しました: {0}"
 }

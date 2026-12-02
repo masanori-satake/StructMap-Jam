@@ -9,6 +9,8 @@
   "command.toggleTreeStyle": "Toggle Tree Style",
   "command.toggleRoot": "Toggle Root",
   "command.refresh": "Refresh",
+  "command.pinNode": "Add Pin",
+  "command.unpinNode": "Remove Pin",
   "view.name": "StructMap",
   "config.title": "StructMap",
   "config.autoRefresh": "Enable automatic refresh of StructMap view.",

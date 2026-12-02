@@ -2,6 +2,12 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.10] - 2026-12-02
+
+### 追加 (Added)
+- Connected the label ledger to the tree view: nodes with a pin now show a `[A]` label prefix and a bookmark icon (a check icon once the agent has declared the pin handled, with a "(done)" suffix), while nodes without pins render exactly as before. Added the "Add Pin" / "Remove Pin" commands to the tree's right-click menu and the command palette; a pin is added immediately and an optional note can be entered afterwards. Ledgers are stored per file under the workspace's `.structmap/labels/` folder (the folder is added to `.gitignore` automatically), and files outside any workspace are not pin targets. When an edit makes a pinned node disappear, the pin is retired (its label is never reissued) and the retirement is reported in a single information message.
+- 台帳をツリービューに接続した。ピン付きノードには `[A]` のラベル接頭とブックマークアイコン（エージェントが対応済みと申告したピンはチェックアイコンと「(済)」の接尾）が付くようになり、ピンの無いノードの表示は従来と完全に同一である。ツリーの右クリックメニューとコマンドパレットに「ピンを付ける」「ピンを外す」コマンドを追加した。ピンは即時に追加され、その後に任意のメモを入力できる。台帳はワークスペース直下の `.structmap/labels/` にファイル単位で保存され（フォルダは `.gitignore` へ自動追記して隠す）、ワークスペース外のファイルはピンの対象外である。編集でピンの対象ノードが消えた場合、そのピンは退役し（ラベルは再利用しない）、退役は1回の情報メッセージにまとめて通知される。
+
 ## [1.9.9] - 2026-12-02
 
 ### 追加 (Added)
