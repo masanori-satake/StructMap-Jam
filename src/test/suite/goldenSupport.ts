@@ -82,7 +82,10 @@ export function serializeTree(tree: StructTree): string {
       node.isRange ? 'range' : '',
       node.attributes ? JSON.stringify(node.attributes) : '',
     ];
-    lines.push(columns.join('\t'));
+    // Trailing empty columns are dropped so serialized lines never end
+    // with whitespace (the repository's pre-commit hooks trim it, which
+    // would otherwise rewrite the golden fixtures).
+    lines.push(columns.join('\t').replace(/[\t ]+$/, ''));
     for (const child of node.children) {
       walk(child);
     }
