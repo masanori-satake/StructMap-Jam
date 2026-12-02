@@ -1,19 +1,19 @@
 format	markdown
-["sample.md"]	sample.md	root				
-["sample.md","Frontmatter (YAML)"]	Frontmatter (YAML)	section				
-["sample.md","Frontmatter (YAML)","title"]	title	value	string	"StructMap Sample"		
-["sample.md","Frontmatter (YAML)","version"]	version	value	number	2		
-["sample.md","Frontmatter (YAML)","tags"]	tags	array				
-["sample.md","Frontmatter (YAML)","tags","[0]"]	[0]	value	string	"alpha"		
-["sample.md","Frontmatter (YAML)","tags","[1]"]	[1]	value	string	"beta"		
-["sample.md","Content (Markdown)"]	Content (Markdown)	section				
-["sample.md","Content (Markdown)","Overview"]	Overview	section				
-["sample.md","Content (Markdown)","Overview","Goals"]	Goals	section				
-["sample.md","Content (Markdown)","Overview","Goals","Short Term"]	Short Term	section				
-["sample.md","Content (Markdown)","Overview","Goals","Long Term"]	Long Term	section				
-["sample.md","Content (Markdown)","Overview","Goals"]	Goals	section				
-["sample.md","Content (Markdown)","Details"]	Details	section				
-["sample.md","Content (Markdown)","Details","Implementation"]	Implementation	section				
-["sample.md","Content (Markdown)","Details","Implementation","Parser"]	Parser	section				
-["sample.md","Content (Markdown)","Details","Implementation","Renderer"]	Renderer	section				
-["sample.md","Content (Markdown)","Details","Implementation"]	Implementation	section				
+["sample.md"]	sample.md	root
+["sample.md","Frontmatter (YAML)"]	Frontmatter (YAML)	section
+["sample.md","Frontmatter (YAML)","title"]	title	value	string	"StructMap Sample"
+["sample.md","Frontmatter (YAML)","version"]	version	value	number	2
+["sample.md","Frontmatter (YAML)","tags"]	tags	array
+["sample.md","Frontmatter (YAML)","tags","[0]"]	[0]	value	string	"alpha"
+["sample.md","Frontmatter (YAML)","tags","[1]"]	[1]	value	string	"beta"
+["sample.md","Content (Markdown)"]	Content (Markdown)	section
+["sample.md","Content (Markdown)","Overview"]	Overview	section
+["sample.md","Content (Markdown)","Overview","Goals"]	Goals	section
+["sample.md","Content (Markdown)","Overview","Goals","Short Term"]	Short Term	section
+["sample.md","Content (Markdown)","Overview","Goals","Long Term"]	Long Term	section
+["sample.md","Content (Markdown)","Overview","Goals"]	Goals	section
+["sample.md","Content (Markdown)","Details"]	Details	section
+["sample.md","Content (Markdown)","Details","Implementation"]	Implementation	section
+["sample.md","Content (Markdown)","Details","Implementation","Parser"]	Parser	section
+["sample.md","Content (Markdown)","Details","Implementation","Renderer"]	Renderer	section
+["sample.md","Content (Markdown)","Details","Implementation"]	Implementation	section

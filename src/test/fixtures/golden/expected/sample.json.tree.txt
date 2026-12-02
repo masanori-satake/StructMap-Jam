@@ -1,89 +1,89 @@
 format	json
-["sample.json"]	sample.json	root				
-["sample.json","name"]	name	value	string	"StructMap"		
-["sample.json","version"]	version	value	number	1		
-["sample.json","enabled"]	enabled	value	boolean	true		
-["sample.json","nothing"]	nothing	value	null	null		
-["sample.json","emptyObject"]	emptyObject	object				
-["sample.json","emptyArray"]	emptyArray	array				
-["sample.json","server"]	server	object				
-["sample.json","server","host"]	host	value	string	"localhost"		
-["sample.json","server","port"]	port	value	number	8080		
-["sample.json","server","options"]	options	object				
-["sample.json","server","options","tls"]	tls	value	boolean	false		
-["sample.json","server","options","retries"]	retries	value	number	3		
-["sample.json","tags"]	tags	array				
-["sample.json","tags","[0]"]	[0]	value	string	"alpha"		
-["sample.json","tags","[1]"]	[1]	value	string	"beta"		
-["sample.json","tags","[2]"]	[2]	value	string	"gamma"		
-["sample.json","items"]	items	array				
-["sample.json","items","[0]"]	[0]	value	number	0		
-["sample.json","items","[1]"]	[1]	value	number	1		
-["sample.json","items","[2]"]	[2]	value	number	2		
-["sample.json","items","[3]"]	[3]	value	number	3		
-["sample.json","items","[4]"]	[4]	value	number	4		
-["sample.json","items","[5]"]	[5]	value	number	5		
-["sample.json","items","[6]"]	[6]	value	number	6		
-["sample.json","items","[7]"]	[7]	value	number	7		
-["sample.json","items","[8]"]	[8]	value	number	8		
-["sample.json","items","[9]"]	[9]	value	number	9		
-["sample.json","items","[10]"]	[10]	value	number	10		
-["sample.json","items","[11]"]	[11]	value	number	11		
-["sample.json","items","[12]"]	[12]	value	number	12		
-["sample.json","items","[13]"]	[13]	value	number	13		
-["sample.json","items","[14]"]	[14]	value	number	14		
-["sample.json","items","[15]"]	[15]	value	number	15		
-["sample.json","items","[16]"]	[16]	value	number	16		
-["sample.json","items","[17]"]	[17]	value	number	17		
-["sample.json","items","[18]"]	[18]	value	number	18		
-["sample.json","items","[19]"]	[19]	value	number	19		
-["sample.json","items","[20]"]	[20]	value	number	20		
-["sample.json","items","[21]"]	[21]	value	number	21		
-["sample.json","items","[22]"]	[22]	value	number	22		
-["sample.json","items","[23]"]	[23]	value	number	23		
-["sample.json","items","[24]"]	[24]	value	number	24		
-["sample.json","items","[25]"]	[25]	value	number	25		
-["sample.json","items","[26]"]	[26]	value	number	26		
-["sample.json","items","[27]"]	[27]	value	number	27		
-["sample.json","items","[28]"]	[28]	value	number	28		
-["sample.json","items","[29]"]	[29]	value	number	29		
-["sample.json","items","[30]"]	[30]	value	number	30		
-["sample.json","items","[31]"]	[31]	value	number	31		
-["sample.json","items","[32]"]	[32]	value	number	32		
-["sample.json","items","[33]"]	[33]	value	number	33		
-["sample.json","items","[34]"]	[34]	value	number	34		
-["sample.json","items","[35]"]	[35]	value	number	35		
-["sample.json","items","[36]"]	[36]	value	number	36		
-["sample.json","items","[37]"]	[37]	value	number	37		
-["sample.json","items","[38]"]	[38]	value	number	38		
-["sample.json","items","[39]"]	[39]	value	number	39		
-["sample.json","items","[40]"]	[40]	value	number	40		
-["sample.json","items","[41]"]	[41]	value	number	41		
-["sample.json","items","[42]"]	[42]	value	number	42		
-["sample.json","items","[43]"]	[43]	value	number	43		
-["sample.json","items","[44]"]	[44]	value	number	44		
-["sample.json","items","[45]"]	[45]	value	number	45		
-["sample.json","items","[46]"]	[46]	value	number	46		
-["sample.json","items","[47]"]	[47]	value	number	47		
-["sample.json","items","[48]"]	[48]	value	number	48		
-["sample.json","items","[49]"]	[49]	value	number	49		
-["sample.json","items","[50 .. 59]"]	[50 .. 59]	array			range	
-["sample.json","items","[50 .. 59]","[50]"]	[50]	value	number	50		
-["sample.json","items","[50 .. 59]","[51]"]	[51]	value	number	51		
-["sample.json","items","[50 .. 59]","[52]"]	[52]	value	number	52		
-["sample.json","items","[50 .. 59]","[53]"]	[53]	value	number	53		
-["sample.json","items","[50 .. 59]","[54]"]	[54]	value	number	54		
-["sample.json","items","[50 .. 59]","[55]"]	[55]	value	number	55		
-["sample.json","items","[50 .. 59]","[56]"]	[56]	value	number	56		
-["sample.json","items","[50 .. 59]","[57]"]	[57]	value	number	57		
-["sample.json","items","[50 .. 59]","[58]"]	[58]	value	number	58		
-["sample.json","items","[50 .. 59]","[59]"]	[59]	value	number	59		
-["sample.json","users"]	users	array				
-["sample.json","users","[0]"]	[0]	object				
-["sample.json","users","[0]","id"]	id	value	number	1		
-["sample.json","users","[0]","name"]	name	value	string	"Ann"		
-["sample.json","users","[0]","admin"]	admin	value	boolean	true		
-["sample.json","users","[1]"]	[1]	object				
-["sample.json","users","[1]","id"]	id	value	number	2		
-["sample.json","users","[1]","name"]	name	value	string	"Bob"		
-["sample.json","users","[1]","admin"]	admin	value	boolean	false		
+["sample.json"]	sample.json	root
+["sample.json","name"]	name	value	string	"StructMap"
+["sample.json","version"]	version	value	number	1
+["sample.json","enabled"]	enabled	value	boolean	true
+["sample.json","nothing"]	nothing	value	null	null
+["sample.json","emptyObject"]	emptyObject	object
+["sample.json","emptyArray"]	emptyArray	array
+["sample.json","server"]	server	object
+["sample.json","server","host"]	host	value	string	"localhost"
+["sample.json","server","port"]	port	value	number	8080
+["sample.json","server","options"]	options	object
+["sample.json","server","options","tls"]	tls	value	boolean	false
+["sample.json","server","options","retries"]	retries	value	number	3
+["sample.json","tags"]	tags	array
+["sample.json","tags","[0]"]	[0]	value	string	"alpha"
+["sample.json","tags","[1]"]	[1]	value	string	"beta"
+["sample.json","tags","[2]"]	[2]	value	string	"gamma"
+["sample.json","items"]	items	array
+["sample.json","items","[0]"]	[0]	value	number	0
+["sample.json","items","[1]"]	[1]	value	number	1
+["sample.json","items","[2]"]	[2]	value	number	2
+["sample.json","items","[3]"]	[3]	value	number	3
+["sample.json","items","[4]"]	[4]	value	number	4
+["sample.json","items","[5]"]	[5]	value	number	5
+["sample.json","items","[6]"]	[6]	value	number	6
+["sample.json","items","[7]"]	[7]	value	number	7
+["sample.json","items","[8]"]	[8]	value	number	8
+["sample.json","items","[9]"]	[9]	value	number	9
+["sample.json","items","[10]"]	[10]	value	number	10
+["sample.json","items","[11]"]	[11]	value	number	11
+["sample.json","items","[12]"]	[12]	value	number	12
+["sample.json","items","[13]"]	[13]	value	number	13
+["sample.json","items","[14]"]	[14]	value	number	14
+["sample.json","items","[15]"]	[15]	value	number	15
+["sample.json","items","[16]"]	[16]	value	number	16
+["sample.json","items","[17]"]	[17]	value	number	17
+["sample.json","items","[18]"]	[18]	value	number	18
+["sample.json","items","[19]"]	[19]	value	number	19
+["sample.json","items","[20]"]	[20]	value	number	20
+["sample.json","items","[21]"]	[21]	value	number	21
+["sample.json","items","[22]"]	[22]	value	number	22
+["sample.json","items","[23]"]	[23]	value	number	23
+["sample.json","items","[24]"]	[24]	value	number	24
+["sample.json","items","[25]"]	[25]	value	number	25
+["sample.json","items","[26]"]	[26]	value	number	26
+["sample.json","items","[27]"]	[27]	value	number	27
+["sample.json","items","[28]"]	[28]	value	number	28
+["sample.json","items","[29]"]	[29]	value	number	29
+["sample.json","items","[30]"]	[30]	value	number	30
+["sample.json","items","[31]"]	[31]	value	number	31
+["sample.json","items","[32]"]	[32]	value	number	32
+["sample.json","items","[33]"]	[33]	value	number	33
+["sample.json","items","[34]"]	[34]	value	number	34
+["sample.json","items","[35]"]	[35]	value	number	35
+["sample.json","items","[36]"]	[36]	value	number	36
+["sample.json","items","[37]"]	[37]	value	number	37
+["sample.json","items","[38]"]	[38]	value	number	38
+["sample.json","items","[39]"]	[39]	value	number	39
+["sample.json","items","[40]"]	[40]	value	number	40
+["sample.json","items","[41]"]	[41]	value	number	41
+["sample.json","items","[42]"]	[42]	value	number	42
+["sample.json","items","[43]"]	[43]	value	number	43
+["sample.json","items","[44]"]	[44]	value	number	44
+["sample.json","items","[45]"]	[45]	value	number	45
+["sample.json","items","[46]"]	[46]	value	number	46
+["sample.json","items","[47]"]	[47]	value	number	47
+["sample.json","items","[48]"]	[48]	value	number	48
+["sample.json","items","[49]"]	[49]	value	number	49
+["sample.json","items","[50 .. 59]"]	[50 .. 59]	array			range
+["sample.json","items","[50 .. 59]","[50]"]	[50]	value	number	50
+["sample.json","items","[50 .. 59]","[51]"]	[51]	value	number	51
+["sample.json","items","[50 .. 59]","[52]"]	[52]	value	number	52
+["sample.json","items","[50 .. 59]","[53]"]	[53]	value	number	53
+["sample.json","items","[50 .. 59]","[54]"]	[54]	value	number	54
+["sample.json","items","[50 .. 59]","[55]"]	[55]	value	number	55
+["sample.json","items","[50 .. 59]","[56]"]	[56]	value	number	56
+["sample.json","items","[50 .. 59]","[57]"]	[57]	value	number	57
+["sample.json","items","[50 .. 59]","[58]"]	[58]	value	number	58
+["sample.json","items","[50 .. 59]","[59]"]	[59]	value	number	59
+["sample.json","users"]	users	array
+["sample.json","users","[0]"]	[0]	object
+["sample.json","users","[0]","id"]	id	value	number	1
+["sample.json","users","[0]","name"]	name	value	string	"Ann"
+["sample.json","users","[0]","admin"]	admin	value	boolean	true
+["sample.json","users","[1]"]	[1]	object
+["sample.json","users","[1]","id"]	id	value	number	2
+["sample.json","users","[1]","name"]	name	value	string	"Bob"
+["sample.json","users","[1]","admin"]	admin	value	boolean	false

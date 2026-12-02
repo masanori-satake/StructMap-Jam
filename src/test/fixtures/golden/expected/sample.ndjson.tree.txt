@@ -1,22 +1,22 @@
 format	ndjson
-["sample.ndjson"]	sample.ndjson	root				
-["sample.ndjson","Line 1"]	Line 1	object				
-["sample.ndjson","Line 1","id"]	id	value	number	1		
-["sample.ndjson","Line 1","name"]	name	value	string	"alpha"		
-["sample.ndjson","Line 1","tags"]	tags	array				
-["sample.ndjson","Line 1","tags","[0]"]	[0]	value	string	"x"		
-["sample.ndjson","Line 1","tags","[1]"]	[1]	value	string	"y"		
-["sample.ndjson","Line 2"]	Line 2	object				
-["sample.ndjson","Line 2","id"]	id	value	number	2		
-["sample.ndjson","Line 2","name"]	name	value	string	"beta"		
-["sample.ndjson","Line 2","meta"]	meta	object				
-["sample.ndjson","Line 2","meta","active"]	active	value	boolean	true		
-["sample.ndjson","Line 2","meta","score"]	score	value	number	9.5		
-["sample.ndjson","Line 3"]	Line 3	object				
-["sample.ndjson","Line 3","id"]	id	value	number	3		
-["sample.ndjson","Line 3","name"]	name	value	string	"gamma"		
-["sample.ndjson","Line 3","items"]	items	array				
-["sample.ndjson","Line 4"]	Line 4	object				
-["sample.ndjson","Line 4","id"]	id	value	number	4		
-["sample.ndjson","Line 4","name"]	name	value	string	"delta"		
-["sample.ndjson","Line 4","note"]	note	value	null	null		
+["sample.ndjson"]	sample.ndjson	root
+["sample.ndjson","Line 1"]	Line 1	object
+["sample.ndjson","Line 1","id"]	id	value	number	1
+["sample.ndjson","Line 1","name"]	name	value	string	"alpha"
+["sample.ndjson","Line 1","tags"]	tags	array
+["sample.ndjson","Line 1","tags","[0]"]	[0]	value	string	"x"
+["sample.ndjson","Line 1","tags","[1]"]	[1]	value	string	"y"
+["sample.ndjson","Line 2"]	Line 2	object
+["sample.ndjson","Line 2","id"]	id	value	number	2
+["sample.ndjson","Line 2","name"]	name	value	string	"beta"
+["sample.ndjson","Line 2","meta"]	meta	object
+["sample.ndjson","Line 2","meta","active"]	active	value	boolean	true
+["sample.ndjson","Line 2","meta","score"]	score	value	number	9.5
+["sample.ndjson","Line 3"]	Line 3	object
+["sample.ndjson","Line 3","id"]	id	value	number	3
+["sample.ndjson","Line 3","name"]	name	value	string	"gamma"
+["sample.ndjson","Line 3","items"]	items	array
+["sample.ndjson","Line 4"]	Line 4	object
+["sample.ndjson","Line 4","id"]	id	value	number	4
+["sample.ndjson","Line 4","name"]	name	value	string	"delta"
+["sample.ndjson","Line 4","note"]	note	value	null	null
