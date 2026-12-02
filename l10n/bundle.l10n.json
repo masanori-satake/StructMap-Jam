@@ -14,5 +14,11 @@
   "Current: {0} MB\nLimit: {1} MB": "Current: {0} MB\nLimit: {1} MB",
   "No active text editor to copy tree from.": "No active text editor to copy tree from.",
   "Unable to parse active document structure.": "Unable to parse active document structure.",
-  "StructMap tree copied to clipboard.": "StructMap tree copied to clipboard."
+  "StructMap tree copied to clipboard.": "StructMap tree copied to clipboard.",
+  "(done)": "(done)",
+  "Pin {0}": "Pin {0}",
+  "(by agent)": "(by agent)",
+  "Declared as handled by the agent.": "Declared as handled by the agent.",
+  "Note for pin {0} (optional)": "Note for pin {0} (optional)",
+  "Retired pins whose targets no longer exist: {0}": "Retired pins whose targets no longer exist: {0}"
 }

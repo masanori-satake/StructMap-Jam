@@ -9,6 +9,8 @@
   "command.toggleTreeStyle": "ツリースタイルの切り替え",
   "command.toggleRoot": "ルート表示の切り替え",
   "command.refresh": "更新",
+  "command.pinNode": "ピンを付ける",
+  "command.unpinNode": "ピンを外す",
   "view.name": "StructMap",
   "config.title": "StructMap",
   "config.autoRefresh": "StructMap ビューの自動更新を有効にします。",

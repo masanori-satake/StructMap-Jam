@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Solo",
   "description": "%extension.description%",
-  "version": "1.9.9",
+  "version": "1.9.10",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {
@@ -100,6 +100,18 @@
         "title": "%command.refresh%",
         "category": "StructMap",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "structmap-solo.pinNode",
+        "title": "%command.pinNode%",
+        "category": "StructMap",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "structmap-solo.unpinNode",
+        "title": "%command.unpinNode%",
+        "category": "StructMap",
+        "icon": "$(pinned)"
       }
     ],
     "views": {
@@ -151,6 +163,18 @@
           "command": "structmap-solo.refresh",
           "when": "view == structmap-solo.view",
           "group": "navigation@7"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "structmap-solo.pinNode",
+          "when": "view == structmap-solo.view && viewItem == structMapNodeItem",
+          "group": "pins@1"
+        },
+        {
+          "command": "structmap-solo.unpinNode",
+          "when": "view == structmap-solo.view && viewItem == structMapPinnedNodeItem",
+          "group": "pins@2"
         }
       ]
     },

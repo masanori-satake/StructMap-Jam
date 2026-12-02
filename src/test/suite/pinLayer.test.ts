@@ -1,0 +1,477 @@
+import * as assert from 'assert';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import * as vscode from 'vscode';
+import { StructMapService, StructNode } from '../../core';
+import { LabelPin } from '../../core/labels';
+import {
+  gitignoreContentWithStructMap,
+  LedgerStore,
+  LedgerTarget,
+  ledgerFileNameFor,
+} from '../../vscode/labels/LedgerStore';
+import { registerPinCommands } from '../../vscode/labels/pinCommands';
+import {
+  PinDecorationSource,
+  StructMapTreeProvider,
+  StructTreeItem,
+} from '../../vscode/providers/StructMapTreeProvider';
+
+function makeTempDir(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'structmap-pins-'));
+}
+
+function removeTempDir(dir: string): void {
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+/**
+ * A resolver that treats the given folder as the workspace folder,
+ * so LedgerStore can be exercised against a temp directory without
+ * opening a real workspace.
+ */
+function resolverFor(folderFsPath: string) {
+  return (document: vscode.TextDocument): LedgerTarget | undefined => {
+    const uri = document.uri;
+    if (!uri) {
+      return undefined;
+    }
+    const relative = path.relative(folderFsPath, uri.fsPath);
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+      return undefined;
+    }
+    return {
+      folder: {
+        uri: vscode.Uri.file(folderFsPath),
+        name: path.basename(folderFsPath),
+        index: 0,
+      } as vscode.WorkspaceFolder,
+      relativePath: relative.split(path.sep).join('/'),
+    };
+  };
+}
+
+function createFileDocument(fsPath: string, content: string): vscode.TextDocument {
+  return {
+    fileName: fsPath,
+    uri: vscode.Uri.file(fsPath),
+    getText: () => content,
+  } as unknown as vscode.TextDocument;
+}
+
+function findNode(root: StructNode, name: string): StructNode | undefined {
+  if (root.name === name) {
+    return root;
+  }
+  for (const child of root.children) {
+    const found = findNode(child, name);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+suite('Pin layer: ledger file naming and .gitignore', () => {
+  test('ledgerFileNameFor is deterministic and distinguishes paths', () => {
+    assert.strictEqual(
+      ledgerFileNameFor('docs/spec.md'),
+      ledgerFileNameFor('docs/spec.md')
+    );
+    assert.notStrictEqual(
+      ledgerFileNameFor('docs/spec.md'),
+      ledgerFileNameFor('docs/other.md')
+    );
+    assert.ok(ledgerFileNameFor('docs/spec.md').endsWith('-spec.md.json'));
+  });
+
+  test('gitignoreContentWithStructMap creates, appends, and detects the entry', () => {
+    assert.strictEqual(gitignoreContentWithStructMap(undefined), '.structmap/\n');
+    assert.strictEqual(
+      gitignoreContentWithStructMap('node_modules\n'),
+      'node_modules\n.structmap/\n'
+    );
+    assert.strictEqual(
+      gitignoreContentWithStructMap('node_modules'),
+      'node_modules\n.structmap/\n'
+    );
+    assert.strictEqual(
+      gitignoreContentWithStructMap('node_modules\n.structmap/\n'),
+      undefined
+    );
+    assert.strictEqual(gitignoreContentWithStructMap('.structmap\n'), undefined);
+  });
+});
+
+suite('Pin layer: LedgerStore against a temp workspace', () => {
+  const service = new StructMapService();
+  const content = '{"a": {"b": 1}, "c": 2}';
+  let dir: string;
+  let filePath: string;
+  let document: vscode.TextDocument;
+  let store: LedgerStore;
+
+  setup(() => {
+    dir = makeTempDir();
+    filePath = path.join(dir, 'data.json');
+    fs.writeFileSync(filePath, content, 'utf8');
+    document = createFileDocument(filePath, content);
+    store = new LedgerStore(resolverFor(dir));
+  });
+
+  teardown(() => {
+    store.dispose();
+    removeTempDir(dir);
+  });
+
+  function readLedgerFile(): { pins: unknown[]; retired: unknown[] } {
+    const labelsDir = path.join(dir, '.structmap', 'labels');
+    const files = fs.readdirSync(labelsDir);
+    assert.strictEqual(files.length, 1);
+    return JSON.parse(fs.readFileSync(path.join(labelsDir, files[0]), 'utf8'));
+  }
+
+  test('addPin writes the ledger under .structmap/labels and hides it via .gitignore', () => {
+    const pin = store.addPin(document, ['a'], 0, 'human', 'json');
+    assert.ok(pin);
+    assert.strictEqual(pin.label, 'A');
+    assert.deepStrictEqual(pin.path, ['data.json', 'a']);
+    assert.strictEqual(pin.owner, 'human');
+
+    const onDisk = readLedgerFile() as unknown as {
+      file: string;
+      pins: Array<{ label: string }>;
+    };
+    assert.strictEqual(onDisk.file, 'data.json');
+    assert.strictEqual(onDisk.pins.length, 1);
+    assert.strictEqual(onDisk.pins[0].label, 'A');
+
+    const gitignore = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8');
+    assert.ok(gitignore.split(/\r?\n/).includes('.structmap/'));
+  });
+
+  test('getNodePins maps pins onto the parsed tree nodes', () => {
+    store.addPin(document, ['a'], 0, 'human', 'json');
+    const result = service.build(filePath, content);
+    assert.ok('tree' in result);
+    if (!('tree' in result)) {
+      return;
+    }
+    const byNode = store.getNodePins(document, result.tree.root);
+    assert.ok(byNode);
+    const aNode = findNode(result.tree.root, 'a');
+    const cNode = findNode(result.tree.root, 'c');
+    assert.ok(aNode && cNode);
+    assert.strictEqual(byNode.get(aNode)?.label, 'A');
+    assert.strictEqual(byNode.has(cNode), false);
+  });
+
+  test('setPinNote and removePin update the stored ledger', () => {
+    const pin = store.addPin(document, ['a'], 0, 'human', 'json');
+    assert.ok(pin);
+    assert.strictEqual(store.setPinNote(document, 'A', 'fix this'), true);
+    assert.strictEqual(store.getLedger(document)?.pins[0].note, 'fix this');
+    assert.strictEqual(store.setPinNote(document, 'ZZ', 'nope'), false);
+
+    assert.strictEqual(store.removePin(document, 'A'), true);
+    assert.strictEqual(store.getLedger(document)?.pins.length, 0);
+    assert.strictEqual(store.removePin(document, 'A'), false);
+  });
+
+  test('unresolvable pins retire on resolution and their labels are not reissued', () => {
+    store.addPin(document, ['a'], 0, 'human', 'json');
+    store.addPin(document, ['missing'], 0, 'human', 'json');
+
+    const result = service.build(filePath, content);
+    assert.ok('tree' in result);
+    if (!('tree' in result)) {
+      return;
+    }
+    const byNode = store.getNodePins(document, result.tree.root);
+    assert.ok(byNode);
+    assert.strictEqual(byNode.size, 1);
+
+    const ledger = store.getLedger(document);
+    assert.ok(ledger);
+    assert.deepStrictEqual(
+      ledger.pins.map((p) => p.label),
+      ['A']
+    );
+    assert.deepStrictEqual(
+      ledger.retired.map((r) => r.label),
+      ['B']
+    );
+
+    const third = store.addPin(document, ['c'], 0, 'agent', 'json');
+    assert.strictEqual(third?.label, 'C');
+  });
+
+  test('documents outside the resolved workspace get no pins and no writes', () => {
+    const outside = createFileDocument(
+      path.join(os.tmpdir(), 'elsewhere.json'),
+      content
+    );
+    assert.strictEqual(store.addPin(outside, ['a'], 0, 'human', 'json'), undefined);
+    assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
+  });
+});
+
+suite('Pin layer: provider decoration', () => {
+  const service = new StructMapService();
+
+  function createMockEditor(fileName: string, content: string): vscode.TextEditor {
+    return {
+      document: {
+        fileName,
+        getText: () => content,
+      } as vscode.TextDocument,
+    } as vscode.TextEditor;
+  }
+
+  function fakePin(overrides: Partial<LabelPin>): LabelPin {
+    return {
+      label: 'A',
+      path: ['doc.md', 'Content (Markdown)', 'Title'],
+      occurrence: 0,
+      owner: 'human',
+      status: 'open',
+      createdAt: '2026-12-03T00:00:00.000Z',
+      updatedAt: '2026-12-03T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  function providerWithPin(
+    pin: LabelPin,
+    targetName: string
+  ): StructMapTreeProvider {
+    const mockEditor = createMockEditor('doc.md', '# Title\n## Sub');
+    const source: PinDecorationSource = {
+      getNodePins: (_document, root) => {
+        const node = findNode(root, targetName);
+        return node ? new Map([[node, pin]]) : new Map();
+      },
+    };
+    return new StructMapTreeProvider(service, () => mockEditor, undefined, source);
+  }
+
+  test('a pinned node shows the label prefix, bookmark icon, and pinned context value', () => {
+    const provider = providerWithPin(fakePin({}), 'Title');
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+    const titleItem = (provider.getChildren(rootItem) as StructTreeItem[])[0];
+
+    assert.strictEqual(titleItem.label, '[A] Title');
+    assert.strictEqual((titleItem.iconPath as vscode.ThemeIcon).id, 'bookmark');
+    assert.strictEqual(titleItem.contextValue, 'structMapPinnedNodeItem');
+    assert.strictEqual(titleItem.pin?.label, 'A');
+    // The description (value display) is not touched by decoration.
+    assert.strictEqual(titleItem.description, undefined);
+  });
+
+  test('a resolved-declared pin shows the (done) suffix and a check icon', () => {
+    const provider = providerWithPin(
+      fakePin({ status: 'resolvedDeclared', owner: 'human' }),
+      'Title'
+    );
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+    const titleItem = (provider.getChildren(rootItem) as StructTreeItem[])[0];
+
+    assert.strictEqual(titleItem.label, '[A] Title (done)');
+    assert.strictEqual((titleItem.iconPath as vscode.ThemeIcon).id, 'check');
+    assert.ok(String(titleItem.tooltip).includes('Pin A'));
+  });
+
+  test('root and unpinned nodes keep their existing context values', () => {
+    const provider = providerWithPin(fakePin({}), 'Title');
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+    assert.strictEqual(rootItem.contextValue, 'structMapUnpinnableNodeItem');
+
+    const titleItem = (provider.getChildren(rootItem) as StructTreeItem[])[0];
+    const subItem = (provider.getChildren(titleItem) as StructTreeItem[]).find(
+      (item) => item.node?.name === 'Sub'
+    );
+    assert.ok(subItem);
+    assert.strictEqual(subItem.contextValue, 'structMapNodeItem');
+    assert.strictEqual(subItem.label, 'Sub');
+  });
+
+  test('computePinAnchor distinguishes same-named siblings by occurrence', () => {
+    const mockEditor = createMockEditor(
+      'doc.md',
+      '# Guide\n## Setup\n## Setup\n'
+    );
+    const provider = new StructMapTreeProvider(service, () => mockEditor);
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+    const guideItem = (provider.getChildren(rootItem) as StructTreeItem[])[0];
+    const setups = provider.getChildren(guideItem) as StructTreeItem[];
+    assert.strictEqual(setups.length, 2);
+
+    const first = provider.computePinAnchor(setups[0].node!);
+    const second = provider.computePinAnchor(setups[1].node!);
+    assert.deepStrictEqual(first?.pathTail, ['Guide', 'Setup']);
+    assert.strictEqual(first?.occurrence, 0);
+    assert.strictEqual(second?.occurrence, 1);
+    // The root node is not pinnable and has no anchor.
+    assert.strictEqual(provider.computePinAnchor(rootItem.node!), undefined);
+  });
+});
+
+suite('Pin layer: pin commands', () => {
+  const service = new StructMapService();
+  const content = '{"a": {"b": 1}, "c": 2}';
+  let dir: string;
+  let filePath: string;
+  let store: LedgerStore;
+
+  setup(() => {
+    dir = makeTempDir();
+    filePath = path.join(dir, 'data.json');
+    fs.writeFileSync(filePath, content, 'utf8');
+    store = new LedgerStore(resolverFor(dir));
+  });
+
+  teardown(() => {
+    store.dispose();
+    removeTempDir(dir);
+  });
+
+  test('pinNode adds a human pin with the optional note; unpinNode removes it', async () => {
+    const document = createFileDocument(filePath, content);
+    const mockEditor = { document } as unknown as vscode.TextEditor;
+    const provider = new StructMapTreeProvider(
+      service,
+      () => mockEditor,
+      undefined,
+      store
+    );
+
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+    const children = provider.getChildren(rootItem) as StructTreeItem[];
+    const aItem = children.find((item) => item.node?.name === 'a');
+    assert.ok(aItem);
+    assert.strictEqual(aItem.label, 'a : object');
+
+    let selection: StructTreeItem[] = [aItem];
+    const treeView = {
+      get selection(): StructTreeItem[] {
+        return selection;
+      },
+    } as unknown as vscode.TreeView<StructTreeItem>;
+
+    // Capture the command handlers instead of executeCommand, the
+    // same pattern commands.test.ts uses, and stub the note prompt.
+    const handlers = new Map<
+      string,
+      (arg?: StructTreeItem) => Promise<void>
+    >();
+    const originalRegister = vscode.commands.registerCommand;
+    const originalShowInputBox = vscode.window.showInputBox;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (vscode.commands as any).registerCommand = (
+      command: string,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      callback: (...args: any[]) => any
+    ) => {
+      handlers.set(command, callback);
+      return { dispose: () => {} };
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (vscode.window as any).showInputBox = async () => 'fix this please';
+
+    const subscriptions: vscode.Disposable[] = [];
+    try {
+      const context = {
+        subscriptions,
+      } as unknown as vscode.ExtensionContext;
+      registerPinCommands(context, {
+        treeDataProvider: provider,
+        treeView,
+        ledgerStore: store,
+      });
+
+      const pinHandler = handlers.get('structmap-solo.pinNode');
+      const unpinHandler = handlers.get('structmap-solo.unpinNode');
+      assert.ok(pinHandler, 'pinNode should be registered');
+      assert.ok(unpinHandler, 'unpinNode should be registered');
+
+      await pinHandler();
+
+      const ledger = store.getLedger(document);
+      assert.ok(ledger);
+      assert.strictEqual(ledger.pins.length, 1);
+      assert.strictEqual(ledger.pins[0].label, 'A');
+      assert.strictEqual(ledger.pins[0].owner, 'human');
+      assert.strictEqual(ledger.pins[0].note, 'fix this please');
+      assert.deepStrictEqual(ledger.pins[0].path, ['data.json', 'a']);
+
+      // After a rebuild the item is decorated.
+      const newRoot = (provider.getChildren() as StructTreeItem[])[0];
+      const newChildren = provider.getChildren(newRoot) as StructTreeItem[];
+      const pinnedItem = newChildren.find((item) => item.node?.name === 'a');
+      assert.ok(pinnedItem);
+      assert.strictEqual(pinnedItem.label, '[A] a : object');
+      assert.strictEqual(pinnedItem.pin?.label, 'A');
+
+      selection = [pinnedItem];
+      await unpinHandler();
+      assert.strictEqual(store.getLedger(document)?.pins.length, 0);
+    } finally {
+      subscriptions.forEach((d) => d.dispose());
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (vscode.commands as any).registerCommand = originalRegister;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (vscode.window as any).showInputBox = originalShowInputBox;
+    }
+  });
+
+  test('pinNode on the root item and unpinNode without a pin are quiet no-ops', async () => {
+    const document = createFileDocument(filePath, content);
+    const mockEditor = { document } as unknown as vscode.TextEditor;
+    const provider = new StructMapTreeProvider(
+      service,
+      () => mockEditor,
+      undefined,
+      store
+    );
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+
+    const handlers = new Map<
+      string,
+      (arg?: StructTreeItem) => Promise<void>
+    >();
+    const originalRegister = vscode.commands.registerCommand;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (vscode.commands as any).registerCommand = (
+      command: string,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      callback: (...args: any[]) => any
+    ) => {
+      handlers.set(command, callback);
+      return { dispose: () => {} };
+    };
+    const subscriptions: vscode.Disposable[] = [];
+    try {
+      const context = {
+        subscriptions,
+      } as unknown as vscode.ExtensionContext;
+      const treeView = {
+        selection: [rootItem],
+      } as unknown as vscode.TreeView<StructTreeItem>;
+      registerPinCommands(context, {
+        treeDataProvider: provider,
+        treeView,
+        ledgerStore: store,
+      });
+
+      await handlers.get('structmap-solo.pinNode')!();
+      await handlers.get('structmap-solo.unpinNode')!();
+      assert.strictEqual(store.getLedger(document), undefined);
+      assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
+    } finally {
+      subscriptions.forEach((d) => d.dispose());
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (vscode.commands as any).registerCommand = originalRegister;
+    }
+  });
+});
