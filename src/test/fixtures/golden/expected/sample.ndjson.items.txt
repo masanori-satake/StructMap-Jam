@@ -1,0 +1,44 @@
+=== showTypes=true ===
+sample.ndjson
+  Line 1 : object
+    id : number :: 1
+    name : string :: alpha
+    tags : array
+      [0] : string :: x
+      [1] : string :: y
+  Line 2 : object
+    id : number :: 2
+    name : string :: beta
+    meta : object
+      active : boolean :: true
+      score : number :: 9.5
+  Line 3 : object
+    id : number :: 3
+    name : string :: gamma
+    items : array
+  Line 4 : object
+    id : number :: 4
+    name : string :: delta
+    note : null :: null
+=== showTypes=false ===
+sample.ndjson
+  Line 1
+    id :: 1
+    name :: alpha
+    tags
+      [0] :: x
+      [1] :: y
+  Line 2
+    id :: 2
+    name :: beta
+    meta
+      active :: true
+      score :: 9.5
+  Line 3
+    id :: 3
+    name :: gamma
+    items []
+  Line 4
+    id :: 4
+    name :: delta
+    note :: null

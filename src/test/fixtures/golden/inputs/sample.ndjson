@@ -1,0 +1,4 @@
+{"id": 1, "name": "alpha", "tags": ["x", "y"]}
+{"id": 2, "name": "beta", "meta": {"active": true, "score": 9.5}}
+{"id": 3, "name": "gamma", "items": []}
+{"id": 4, "name": "delta", "note": null}

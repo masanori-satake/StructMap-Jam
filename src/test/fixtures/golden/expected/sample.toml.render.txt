@@ -1,0 +1,100 @@
+=== showTypes=true, treeStyle=unicode ===
+sample.toml
+├─ title : string
+├─ server : object
+│  ├─ host : string
+│  ├─ port : number
+│  ├─ enabled : boolean
+│  └─ tls : object
+│     ├─ enabled : boolean
+│     └─ ciphers : array
+│        ├─ [0] : string
+│        └─ [1] : string
+├─ limits : object
+│  ├─ maxFileSizeMB : number
+│  └─ ratios : array
+│     ├─ [0] : number
+│     ├─ [1] : number
+│     └─ [2] : number
+└─ products : array
+   ├─ [0] : object
+   │  ├─ name : string
+   │  └─ price : number
+   └─ [1] : object
+      ├─ name : string
+      └─ price : number
+=== showTypes=true, treeStyle=ascii ===
+sample.toml
++- title : string
++- server : object
+|  +- host : string
+|  +- port : number
+|  +- enabled : boolean
+|  +- tls : object
+|     +- enabled : boolean
+|     +- ciphers : array
+|        +- [0] : string
+|        +- [1] : string
++- limits : object
+|  +- maxFileSizeMB : number
+|  +- ratios : array
+|     +- [0] : number
+|     +- [1] : number
+|     +- [2] : number
++- products : array
+   +- [0] : object
+   |  +- name : string
+   |  +- price : number
+   +- [1] : object
+      +- name : string
+      +- price : number
+=== showTypes=false, treeStyle=unicode ===
+sample.toml
+├─ title
+├─ server
+│  ├─ host
+│  ├─ port
+│  ├─ enabled
+│  └─ tls
+│     ├─ enabled
+│     └─ ciphers
+│        ├─ [0]
+│        └─ [1]
+├─ limits
+│  ├─ maxFileSizeMB
+│  └─ ratios
+│     ├─ [0]
+│     ├─ [1]
+│     └─ [2]
+└─ products
+   ├─ [0]
+   │  ├─ name
+   │  └─ price
+   └─ [1]
+      ├─ name
+      └─ price
+=== showTypes=false, treeStyle=ascii ===
+sample.toml
++- title
++- server
+|  +- host
+|  +- port
+|  +- enabled
+|  +- tls
+|     +- enabled
+|     +- ciphers
+|        +- [0]
+|        +- [1]
++- limits
+|  +- maxFileSizeMB
+|  +- ratios
+|     +- [0]
+|     +- [1]
+|     +- [2]
++- products
+   +- [0]
+   |  +- name
+   |  +- price
+   +- [1]
+      +- name
+      +- price

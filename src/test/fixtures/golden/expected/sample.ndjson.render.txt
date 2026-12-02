@@ -1,0 +1,88 @@
+=== showTypes=true, treeStyle=unicode ===
+sample.ndjson
+├─ Line 1 : object
+│  ├─ id : number
+│  ├─ name : string
+│  └─ tags : array
+│     ├─ [0] : string
+│     └─ [1] : string
+├─ Line 2 : object
+│  ├─ id : number
+│  ├─ name : string
+│  └─ meta : object
+│     ├─ active : boolean
+│     └─ score : number
+├─ Line 3 : object
+│  ├─ id : number
+│  ├─ name : string
+│  └─ items : array
+└─ Line 4 : object
+   ├─ id : number
+   ├─ name : string
+   └─ note : null
+=== showTypes=true, treeStyle=ascii ===
+sample.ndjson
++- Line 1 : object
+|  +- id : number
+|  +- name : string
+|  +- tags : array
+|     +- [0] : string
+|     +- [1] : string
++- Line 2 : object
+|  +- id : number
+|  +- name : string
+|  +- meta : object
+|     +- active : boolean
+|     +- score : number
++- Line 3 : object
+|  +- id : number
+|  +- name : string
+|  +- items : array
++- Line 4 : object
+   +- id : number
+   +- name : string
+   +- note : null
+=== showTypes=false, treeStyle=unicode ===
+sample.ndjson
+├─ Line 1
+│  ├─ id
+│  ├─ name
+│  └─ tags
+│     ├─ [0]
+│     └─ [1]
+├─ Line 2
+│  ├─ id
+│  ├─ name
+│  └─ meta
+│     ├─ active
+│     └─ score
+├─ Line 3
+│  ├─ id
+│  ├─ name
+│  └─ items []
+└─ Line 4
+   ├─ id
+   ├─ name
+   └─ note
+=== showTypes=false, treeStyle=ascii ===
+sample.ndjson
++- Line 1
+|  +- id
+|  +- name
+|  +- tags
+|     +- [0]
+|     +- [1]
++- Line 2
+|  +- id
+|  +- name
+|  +- meta
+|     +- active
+|     +- score
++- Line 3
+|  +- id
+|  +- name
+|  +- items []
++- Line 4
+   +- id
+   +- name
+   +- note

@@ -1,0 +1,22 @@
+title = "StructMap Sample"
+
+[server]
+host = "localhost"
+port = 8080
+enabled = true
+
+[server.tls]
+enabled = false
+ciphers = ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"]
+
+[limits]
+maxFileSizeMB = 5
+ratios = [0.5, 1.0, 1.5]
+
+[[products]]
+name = "alpha"
+price = 100
+
+[[products]]
+name = "beta"
+price = 200

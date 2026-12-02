@@ -1,0 +1,80 @@
+=== showTypes=true, treeStyle=unicode ===
+sample.xml
+└─ catalog : object
+   ├─ @version : string
+   ├─ book : object
+   │  ├─ @id : string
+   │  ├─ @lang : string
+   │  ├─ title : string
+   │  ├─ author : string
+   │  └─ price : number
+   ├─ book : object
+   │  ├─ @id : string
+   │  ├─ @lang : string
+   │  ├─ title : string
+   │  ├─ author : string
+   │  └─ price : number
+   └─ magazine : object
+      ├─ @id : string
+      ├─ title : string
+      └─ issue : number
+=== showTypes=true, treeStyle=ascii ===
+sample.xml
++- catalog : object
+   +- @version : string
+   +- book : object
+   |  +- @id : string
+   |  +- @lang : string
+   |  +- title : string
+   |  +- author : string
+   |  +- price : number
+   +- book : object
+   |  +- @id : string
+   |  +- @lang : string
+   |  +- title : string
+   |  +- author : string
+   |  +- price : number
+   +- magazine : object
+      +- @id : string
+      +- title : string
+      +- issue : number
+=== showTypes=false, treeStyle=unicode ===
+sample.xml
+└─ catalog
+   ├─ @version
+   ├─ book
+   │  ├─ @id
+   │  ├─ @lang
+   │  ├─ title
+   │  ├─ author
+   │  └─ price
+   ├─ book
+   │  ├─ @id
+   │  ├─ @lang
+   │  ├─ title
+   │  ├─ author
+   │  └─ price
+   └─ magazine
+      ├─ @id
+      ├─ title
+      └─ issue
+=== showTypes=false, treeStyle=ascii ===
+sample.xml
++- catalog
+   +- @version
+   +- book
+   |  +- @id
+   |  +- @lang
+   |  +- title
+   |  +- author
+   |  +- price
+   +- book
+   |  +- @id
+   |  +- @lang
+   |  +- title
+   |  +- author
+   |  +- price
+   +- magazine
+      +- @id
+      +- title
+      +- issue

@@ -1,0 +1,60 @@
+=== showTypes=true ===
+sample.yaml
+  app : object
+    name : string :: structmap
+    version : string :: 1.9.7
+    debug : boolean :: false
+  server : object
+    host : string :: localhost
+    port : number :: 8080
+    endpoints : array
+      [0] : object
+        path : string :: /api
+        method : string :: GET
+      [1] : object
+        path : string :: /health
+        method : string :: GET
+  features : array
+    [0] : string :: search
+    [1] : string :: jump
+    [2] : string :: copy
+  limits : object
+    maxFileSizeMB : number :: 5
+    maxArrayItems : number :: 50
+    nested : object
+      level1 : object
+        level2 : object
+          level3 : string :: deep
+  emptyMap : object
+  emptyList : array
+  nothing : null :: null
+=== showTypes=false ===
+sample.yaml
+  app
+    name :: structmap
+    version :: 1.9.7
+    debug :: false
+  server
+    host :: localhost
+    port :: 8080
+    endpoints
+      [0]
+        path :: /api
+        method :: GET
+      [1]
+        path :: /health
+        method :: GET
+  features
+    [0] :: search
+    [1] :: jump
+    [2] :: copy
+  limits
+    maxFileSizeMB :: 5
+    maxArrayItems :: 50
+    nested
+      level1
+        level2
+          level3 :: deep
+  emptyMap {}
+  emptyList []
+  nothing :: null

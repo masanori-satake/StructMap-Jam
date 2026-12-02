@@ -1,0 +1,30 @@
+=== showTypes=true ===
+sample-schema.json
+  [Definitions] : object
+    address : object :: object
+      street : string :: string
+      city : string :: string
+      zip : string :: string
+  name : string :: string
+  age : number :: number
+  address 🔗 [Ref: #/definitions/address] : object :: object
+    street : string :: string
+    city : string :: string
+    zip : string :: string
+  title : string :: Person
+  type : string :: object
+=== showTypes=false ===
+sample-schema.json
+  [Definitions]
+    address :: object
+      street :: string
+      city :: string
+      zip :: string
+  name :: string
+  age :: number
+  address 🔗 [Ref: #/definitions/address] :: object
+    street :: string
+    city :: string
+    zip :: string
+  title :: Person
+  type :: object

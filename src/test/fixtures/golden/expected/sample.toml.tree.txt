@@ -1,0 +1,25 @@
+format	toml
+["sample.toml"]	sample.toml	root				
+["sample.toml","title"]	title	value	string	"StructMap Sample"		
+["sample.toml","server"]	server	object				
+["sample.toml","server","host"]	host	value	string	"localhost"		
+["sample.toml","server","port"]	port	value	number	8080		
+["sample.toml","server","enabled"]	enabled	value	boolean	true		
+["sample.toml","server","tls"]	tls	object				
+["sample.toml","server","tls","enabled"]	enabled	value	boolean	false		
+["sample.toml","server","tls","ciphers"]	ciphers	array				
+["sample.toml","server","tls","ciphers","[0]"]	[0]	value	string	"TLS_AES_128_GCM_SHA256"		
+["sample.toml","server","tls","ciphers","[1]"]	[1]	value	string	"TLS_AES_256_GCM_SHA384"		
+["sample.toml","limits"]	limits	object				
+["sample.toml","limits","maxFileSizeMB"]	maxFileSizeMB	value	number	5		
+["sample.toml","limits","ratios"]	ratios	array				
+["sample.toml","limits","ratios","[0]"]	[0]	value	number	0.5		
+["sample.toml","limits","ratios","[1]"]	[1]	value	number	1		
+["sample.toml","limits","ratios","[2]"]	[2]	value	number	1.5		
+["sample.toml","products"]	products	array				
+["sample.toml","products","[0]"]	[0]	object				
+["sample.toml","products","[0]","name"]	name	value	string	"alpha"		
+["sample.toml","products","[0]","price"]	price	value	number	100		
+["sample.toml","products","[1]"]	[1]	object				
+["sample.toml","products","[1]","name"]	name	value	string	"beta"		
+["sample.toml","products","[1]","price"]	price	value	number	200		

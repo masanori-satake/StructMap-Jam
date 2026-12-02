@@ -1,0 +1,120 @@
+=== showTypes=true, treeStyle=unicode ===
+sample.yaml
+├─ app : object
+│  ├─ name : string
+│  ├─ version : string
+│  └─ debug : boolean
+├─ server : object
+│  ├─ host : string
+│  ├─ port : number
+│  └─ endpoints : array
+│     ├─ [0] : object
+│     │  ├─ path : string
+│     │  └─ method : string
+│     └─ [1] : object
+│        ├─ path : string
+│        └─ method : string
+├─ features : array
+│  ├─ [0] : string
+│  ├─ [1] : string
+│  └─ [2] : string
+├─ limits : object
+│  ├─ maxFileSizeMB : number
+│  ├─ maxArrayItems : number
+│  └─ nested : object
+│     └─ level1 : object
+│        └─ level2 : object
+│           └─ level3 : string
+├─ emptyMap : object
+├─ emptyList : array
+└─ nothing : null
+=== showTypes=true, treeStyle=ascii ===
+sample.yaml
++- app : object
+|  +- name : string
+|  +- version : string
+|  +- debug : boolean
++- server : object
+|  +- host : string
+|  +- port : number
+|  +- endpoints : array
+|     +- [0] : object
+|     |  +- path : string
+|     |  +- method : string
+|     +- [1] : object
+|        +- path : string
+|        +- method : string
++- features : array
+|  +- [0] : string
+|  +- [1] : string
+|  +- [2] : string
++- limits : object
+|  +- maxFileSizeMB : number
+|  +- maxArrayItems : number
+|  +- nested : object
+|     +- level1 : object
+|        +- level2 : object
+|           +- level3 : string
++- emptyMap : object
++- emptyList : array
++- nothing : null
+=== showTypes=false, treeStyle=unicode ===
+sample.yaml
+├─ app
+│  ├─ name
+│  ├─ version
+│  └─ debug
+├─ server
+│  ├─ host
+│  ├─ port
+│  └─ endpoints
+│     ├─ [0]
+│     │  ├─ path
+│     │  └─ method
+│     └─ [1]
+│        ├─ path
+│        └─ method
+├─ features
+│  ├─ [0]
+│  ├─ [1]
+│  └─ [2]
+├─ limits
+│  ├─ maxFileSizeMB
+│  ├─ maxArrayItems
+│  └─ nested
+│     └─ level1
+│        └─ level2
+│           └─ level3
+├─ emptyMap {}
+├─ emptyList []
+└─ nothing
+=== showTypes=false, treeStyle=ascii ===
+sample.yaml
++- app
+|  +- name
+|  +- version
+|  +- debug
++- server
+|  +- host
+|  +- port
+|  +- endpoints
+|     +- [0]
+|     |  +- path
+|     |  +- method
+|     +- [1]
+|        +- path
+|        +- method
++- features
+|  +- [0]
+|  +- [1]
+|  +- [2]
++- limits
+|  +- maxFileSizeMB
+|  +- maxArrayItems
+|  +- nested
+|     +- level1
+|        +- level2
+|           +- level3
++- emptyMap {}
++- emptyList []
++- nothing
