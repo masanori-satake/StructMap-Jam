@@ -8,6 +8,7 @@ import {
   findPin,
   LabelLedger,
   LabelPin,
+  MAX_NOTE_LENGTH,
   parseLedger,
   PinOwner,
   removePin as removePinFromLedger,
@@ -139,6 +140,14 @@ export function ensureStructMapGitignore(folderFsPath: string): void {
 }
 
 /**
+ * Largest ledger file the store will read. Ledgers the extension
+ * writes stay far below this (pin and note counts are bounded);
+ * the guard only refuses planted files whose mere read and parse
+ * would be the cost.
+ */
+const MAX_LEDGER_FILE_BYTES = 16 * 1024 * 1024;
+
+/**
  * Reads and writes per-file pin ledgers under the workspace's
  * `.structmap/labels/` folder. The extension is the only writer of
  * ledger files; this store is the single access point.
@@ -226,7 +235,12 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     }
     let ledger: LabelLedger | undefined;
     try {
-      if (fs.existsSync(filePath)) {
+      // A ledger file far beyond anything the extension writes is
+      // not read into memory at all; it is treated as no ledger.
+      if (
+        fs.existsSync(filePath) &&
+        fs.statSync(filePath).size <= MAX_LEDGER_FILE_BYTES
+      ) {
         ledger = parseLedger(fs.readFileSync(filePath, 'utf8'));
       }
     } catch {
@@ -317,13 +331,19 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
 
   /**
    * Sets (or replaces) the note of an active pin. Returns false when
-   * the pin layer does not apply or the pin does not exist.
+   * the pin layer does not apply or the pin does not exist. Notes
+   * beyond MAX_NOTE_LENGTH are refused (not truncated, not stored):
+   * the ledger must never carry a note the ledger parser would
+   * reject on reload.
    */
   public setPinNote(
     document: vscode.TextDocument,
     label: string,
     note: string
   ): boolean {
+    if (note.length > MAX_NOTE_LENGTH) {
+      return false;
+    }
     const target = this.resolveTarget(document);
     if (!target) {
       return false;

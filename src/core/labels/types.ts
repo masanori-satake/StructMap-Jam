@@ -17,6 +17,24 @@ export type PinStatus = 'open' | 'resolvedDeclared';
 export type RetireReason = 'anchor-gone';
 
 /**
+ * Upper bounds enforced wherever text enters the pin layer from
+ * outside the ledger's own writer (ops files, on-disk ledgers,
+ * note input). They keep a single planted or malformed input from
+ * bloating every snapshot or making anchor matching scan absurd
+ * inputs, while staying far above anything the extension itself
+ * can produce: a tree has at most 10,000 nodes (the parsers'
+ * MAX_NODES), so a real anchor path never exceeds that many
+ * segments and a real file never carries more live pins.
+ * The extension's own writes respect the same bounds (note input
+ * is refused beyond MAX_NOTE_LENGTH), so a ledger the extension
+ * wrote is never rejected by these checks on reload.
+ */
+export const MAX_NOTE_LENGTH = 1000;
+export const MAX_ANCHOR_PATH_SEGMENTS = 10000;
+export const MAX_LEDGER_PINS = 10000;
+export const MAX_LEDGER_RETIRED = 10000;
+
+/**
  * A single pin anchoring a label to a node in a document tree.
  */
 export interface LabelPin {

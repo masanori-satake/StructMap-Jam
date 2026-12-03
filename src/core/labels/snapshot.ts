@@ -38,6 +38,26 @@ function pinSuffix(pin: LabelPin): string {
   return ` (pin: ${pin.owner}, ${pin.status})`;
 }
 
+/**
+ * Escapes a free-text value (node name, pin note, file path,
+ * timestamp from a ledger) for inclusion in a single snapshot
+ * line. The snapshot is a line-structured document: a value that
+ * contains a newline could otherwise break out of its own line
+ * and forge tree lines, pin entries, or whole sections for the
+ * agent reading the file. CR/LF therefore render as the literal
+ * two-character sequences `\r` / `\n`, and the remaining C0
+ * control characters (tab excepted) are dropped. Values without
+ * such characters — every ordinary name and note — render
+ * byte-for-byte as before.
+ */
+function escapeSnapshotText(text: string): string {
+  return text
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    // eslint-disable-next-line no-control-regex -- stripping C0 controls is the point here
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+}
+
 function renderChildren(
   children: StructNode[],
   indentPrefix: string,
@@ -55,14 +75,14 @@ function renderChildren(
     if (pin) {
       line += `[${pin.label}] `;
     }
-    line += formatSnapshotLabel(child);
+    line += escapeSnapshotText(formatSnapshotLabel(child));
     if (pin) {
       line += pinSuffix(pin);
     }
     lines.push(line);
 
     if (pin && pin.note) {
-      lines.push(`${childIndent}note: ${pin.note}`);
+      lines.push(`${childIndent}note: ${escapeSnapshotText(pin.note)}`);
     }
 
     if (child.children && child.children.length > 0) {
@@ -89,7 +109,7 @@ export function renderSnapshot(
   const lines: string[] = [];
   lines.push('# StructMap snapshot');
   lines.push('');
-  lines.push(`- File: ${meta.file}`);
+  lines.push(`- File: ${escapeSnapshotText(meta.file)}`);
   lines.push(`- Format: ${tree.sourceFormat}`);
   lines.push(`- Generated: ${meta.generatedAt}`);
   if (meta.sourceModifiedAt) {
@@ -113,7 +133,7 @@ export function renderSnapshot(
 
   const rootPin = pinByNode.get(tree.root);
   let rootLine = rootPin ? `[${rootPin.label}] ` : '';
-  rootLine += formatSnapshotLabel(tree.root);
+  rootLine += escapeSnapshotText(formatSnapshotLabel(tree.root));
   if (rootPin) {
     rootLine += pinSuffix(rootPin);
   }
@@ -144,7 +164,7 @@ export function renderSnapshot(
       }
       lines.push(entry);
       if (pin.note) {
-        lines.push(`  note: ${pin.note}`);
+        lines.push(`  note: ${escapeSnapshotText(pin.note)}`);
       }
     }
   }
@@ -157,7 +177,7 @@ export function renderSnapshot(
     lines.push('(none)');
   } else {
     for (const entry of retired) {
-      lines.push(`- ${entry.label}: ${entry.reason} (${entry.retiredAt})`);
+      lines.push(`- ${entry.label}: ${entry.reason} (${escapeSnapshotText(entry.retiredAt)})`);
     }
   }
 
