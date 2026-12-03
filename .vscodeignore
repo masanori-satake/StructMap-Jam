@@ -24,6 +24,8 @@ docs/**
 # AI エージェント関連 (AI agent files)
 AGENTS.md
 .agents/**
+!.agents/skills/structmap-jam/**
+.kiro/**
 .jules/**
 .kilo/**
 

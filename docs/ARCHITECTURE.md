@@ -97,6 +97,7 @@ graph TD
 | **ExpansionState** | VSCode | `TreeExpansionState` | TreeView 上でユーザーが展開/折りたたんだノード ID のメモリ内状態追跡（非永続化）。 |
 | **Projection** | VSCode | `VisibleTreeProjection` | `StructTree` と `TreeExpansionState` のスナップショットをもとに、折りたたまれたノード自体は残してその子要素を除外させ、ルートおよび葉ノードを常に残した可視ツリーを投影生成。 |
 | **Commands** | VSCode | `registerCommands` | サイドバーのボタンやコマンドパレットからの操作（コピー、可視ツリーコピー、トグル、リフレッシュ等）のハンドラ登録。 |
+| **Bundled Skill** | VSCode | `skillDeployment`, `registerSkillCommands` | 同梱スキル `structmap-jam`（正本はリポジトリの `.agents/skills/`）を個人領域（`~/.agents/skills`、`~/.kiro/skills`）へ配置・更新・削除する。配置状態はマニフェスト（版数とファイルハッシュ）で管理し、編集済みのスキルは上書き・削除の前に確認する。初回はコピーの確認プロンプトを出す。 |
 
 ---
 

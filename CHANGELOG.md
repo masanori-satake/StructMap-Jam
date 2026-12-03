@@ -2,6 +2,14 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.12] - 2026-12-03
+
+### 追加 (Added)
+- Bundled the `structmap-jam` skill for AI agents (GitHub Copilot / Kiro): the skill teaches the agent how to read the labelled tree snapshot in `.structmap/snapshot/`, how to request pin changes through `.structmap/ops/` (the three operations from 1.9.11), and the ownership rules (an agent can never remove a human's pin). The canonical copy lives in the repository's `.agents/skills/` with a `.kiro/skills/` mirror, and ships inside the extension package.
+- Added the skill deployment mechanism: on first run the extension offers to copy the bundled skill into the personal skill folders (`~/.agents/skills/structmap-jam` and `~/.kiro/skills/structmap-jam`), where it works in every project. Deployments are tracked by a manifest (version and file hashes): an outdated unmodified deployment is refreshed automatically, an edited one asks before being overwritten, and the new "Install Bundled Skill" / "Update Bundled Skill" / "Remove Bundled Skill" commands run the same flows on demand (Remove is the pre-uninstall cleanup; edited files are kept unless deletion is confirmed). The pin feature itself is unchanged, and with no deployment the extension behaves exactly as before.
+- AI エージェント（GitHub Copilot / Kiro）向けのスキル `structmap-jam` を同梱した。スキルは、`.structmap/snapshot/` のラベル付きツリー スナップショットの読み方、`.structmap/ops/` 経由のピン操作の依頼方法（1.9.11 の3操作）、所有権の原則（エージェントは人のピンを削除できない）をエージェントに教える。正本はリポジトリの `.agents/skills/` に置き、`.kiro/skills/` に写しを持ち、拡張パッケージにも同梱される。
+- スキルの配置機構を追加した。初回起動時に、同梱スキルを個人のスキル置き場（`~/.agents/skills/structmap-jam` と `~/.kiro/skills/structmap-jam`）へコピーするか確認する。配置はマニフェスト（版数とファイルハッシュ）で管理し、古くなった未編集の配置は自動で更新し、編集済みの配置は上書き前に確認する。新コマンド「同梱スキルをインストール」「同梱スキルを更新」「同梱スキルを削除」から同じ処理をいつでも実行できる（削除はアンインストール前の後始末で、編集済みファイルは確認なしには消さない）。ピン機能自体に変更はなく、スキルを配置しなければ従来と完全に同じ動作である。
+
 ## [1.9.11] - 2026-12-02
 
 ### 追加 (Added)

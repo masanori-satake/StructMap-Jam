@@ -20,5 +20,22 @@
   "(by agent)": "(by agent)",
   "Declared as handled by the agent.": "Declared as handled by the agent.",
   "Note for pin {0} (optional)": "Note for pin {0} (optional)",
-  "Retired pins whose targets no longer exist: {0}": "Retired pins whose targets no longer exist: {0}"
+  "Retired pins whose targets no longer exist: {0}": "Retired pins whose targets no longer exist: {0}",
+  "Copy": "Copy",
+  "Later": "Later",
+  "Overwrite": "Overwrite",
+  "Skip": "Skip",
+  "Delete": "Delete",
+  "Cancel": "Cancel",
+  "StructMap: Copy the bundled skill (an instruction file for your AI agent) to the shared skill folders ~/.agents/skills and ~/.kiro/skills? It will then work in every project.": "StructMap: Copy the bundled skill (an instruction file for your AI agent) to the shared skill folders ~/.agents/skills and ~/.kiro/skills? It will then work in every project.",
+  "StructMap: Bundled skill deployed to your personal folders (~/.agents/skills and ~/.kiro/skills)": "StructMap: Bundled skill deployed to your personal folders (~/.agents/skills and ~/.kiro/skills)",
+  "StructMap: Bundled skill updated to {0}": "StructMap: Bundled skill updated to {0}",
+  "StructMap: The deployed skill has been edited. Overwrite it with the latest bundled version?": "StructMap: The deployed skill has been edited. Overwrite it with the latest bundled version?",
+  "StructMap: The bundled skill is already up to date ({0})": "StructMap: The bundled skill is already up to date ({0})",
+  "StructMap: Bundled skill updated to the latest version": "StructMap: Bundled skill updated to the latest version",
+  "Remove the bundled skill (structmap-jam) from your personal folders (~/.agents/skills and ~/.kiro/skills)?": "Remove the bundled skill (structmap-jam) from your personal folders (~/.agents/skills and ~/.kiro/skills)?",
+  "{0} deployed skill file(s) have been edited. Delete them anyway?": "{0} deployed skill file(s) have been edited. Delete them anyway?",
+  "StructMap: Kept {0} edited file(s)": "StructMap: Kept {0} edited file(s)",
+  "StructMap: Bundled skill removed from your personal folders": "StructMap: Bundled skill removed from your personal folders",
+  "StructMap: No bundled skill to remove": "StructMap: No bundled skill to remove"
 }
