@@ -1,9 +1,9 @@
-# StructMap-Solo
+# StructMap-Jam
 
-[![Version](https://img.shields.io/badge/version-v1.9.14-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v2.0.0-blue.svg)](package.json)
 [![Visual Studio Marketplace](https://vsmarketplacebadges.dev/version/masanori-satake.structmap-solo.svg?label=Marketplace&color=blue)](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo)
 [![Open VSX](https://img.shields.io/open-vsx/v/masanori-satake/structmap-solo?label=Open%20VSX)](https://open-vsx.org/extension/masanori-satake/structmap-solo)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/masanori-satake/StructMap-Solo)](https://github.com/masanori-satake/StructMap-Solo/releases)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/masanori-satake/StructMap-Jam)](https://github.com/masanori-satake/StructMap-Jam/releases)
 
 <p align="center">
   <strong>Language / 言語:</strong> <a href="#english">English</a> | <a href="#japanese">日本語</a>
@@ -14,9 +14,9 @@
 <a id="english"></a>
 ## English
 
-**StructMap-Solo** is a lightweight, 100% local VS Code extension that intuitively visualizes the document and hierarchical structure of Markdown, JSON, YAML, XML, TOML, JSON Schema, NDJSON, and Env (.env) files directly in your Explorer View sidebar.
+**StructMap-Jam** is a lightweight, 100% local VS Code extension that visualizes the structure of Markdown, JSON, YAML, XML, TOML, JSON Schema, NDJSON, and Env (.env) files as a tree in your Explorer sidebar.
 
-As documents and configuration files grow larger and more complex, understanding their overall structure and accessing specific nodes or headings becomes challenging. StructMap-Solo parses the active file in real time, enabling you to interactively view and navigate object trees and document outlines without AI or any external services.
+As documents and configuration files grow larger and more complex, grasping the overall structure and getting to a specific node or heading becomes harder. StructMap-Jam parses the active file in real time, so you can explore and navigate object trees and document outlines interactively. Everything runs locally — the extension itself uses no AI and calls no external services. New in 2.0: pin nodes with labels (A, B, C…) and point at the same structure together with your AI agent, through the bundled `structmap-jam` skill. If you never use pins, nothing changes: every existing feature works exactly as before.
 
 ![StructMap View Screenshot](docs/screenshot.png)
 
@@ -61,8 +61,8 @@ As documents and configuration files grow larger and more complex, understanding
    - **Root Display**: Show or hide the root node.
    - Display settings are preserved across editor restarts.
 
-6. **Local First / Privacy First / No AI**
-   - All parsing and rendering processes run entirely on your local machine, with zero telemetry, zero external network calls, and no dependency on AI or cloud services.
+6. **Local First / Privacy First**
+   - All parsing and rendering run entirely on your local machine, with zero telemetry and zero external network calls. The extension contains no AI of its own — the optional agent collaboration (feature 7) works entirely through plain files on your machine.
 
 7. **Pins & Labels for Agent Collaboration (Optional)**
    - Pin nodes in the tree with labels (A, B, C…) and optional notes, so you and your AI agent can point at the same structure.
@@ -94,11 +94,11 @@ As documents and configuration files grow larger and more complex, understanding
 
 ##### A. Install via VS Code UI
 1. Open VS Code and click the **Extensions icon** on the Activity Bar (`Ctrl+Shift+X` / `Cmd+Shift+X`).
-2. Search for `StructMap-Solo`.
+2. Search for `StructMap-Jam`.
 3. Click the **Install** button.
 
 ##### B. Install via Web Browser
-1. Visit the [StructMap-Solo Marketplace Page](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo).
+1. Visit the [StructMap-Jam Marketplace Page](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo).
 2. Click **Install** and follow the browser prompts to open and install in VS Code.
 
 ---
@@ -106,15 +106,15 @@ As documents and configuration files grow larger and more complex, understanding
 #### Method 2: Install from Open VSX Registry
 
 For VSCodium, Gitpod, Eclipse Theia, or environments configured with Open VSX:
-1. Visit the [StructMap-Solo Open VSX Page](https://open-vsx.org/extension/masanori-satake/structmap-solo).
+1. Visit the [StructMap-Jam Open VSX Page](https://open-vsx.org/extension/masanori-satake/structmap-solo).
 2. Install via your editor's extension manager or download the `.vsix` package directly.
 
 ---
 
 #### Method 3: Install from VSIX Package File (Offline / Manual)
 
-1. Go to the [GitHub Releases](https://github.com/masanori-satake/StructMap-Solo/releases) page.
-2. Download the `.vsix` file (e.g., `structmap-solo-1.9.14.vsix`) under Assets.
+1. Go to the [GitHub Releases](https://github.com/masanori-satake/StructMap-Jam/releases) page.
+2. Download the `.vsix` file (e.g., `structmap-solo-2.0.0.vsix`) under Assets.
 3. In VS Code Extensions view (`Ctrl+Shift+X`), click the **"..." (Views and More Actions)** icon at the top right, select **Install from VSIX...**, and choose the downloaded file.
 
 ---
@@ -212,7 +212,7 @@ Settings can be changed via VS Code Settings (`Ctrl+,` / `Cmd+,`).
 <a id="en-privacy"></a>
 ### 🔒 Data Storage & Privacy
 
-All parsing and rendering occur locally. There is no telemetry, no cloud service, and no AI feature. Your input text and active document contents are **never** transmitted over any network. Only display settings (type mode, tree style, root display) are stored locally via `ExtensionContext.globalState`.
+All parsing and rendering occur locally. There is no telemetry, no cloud service, and no AI built into the extension itself; when you use the agent collaboration, it happens through local files only. Your input text and active document contents are **never** transmitted over any network. Only display settings (type mode, tree style, root display) are stored locally via `ExtensionContext.globalState`.
 
 Pin data, tree snapshots, and operation results are stored only in the `.structmap/` folder inside your workspace, and the bundled skill is copied only into your personal skill folders (`~/.agents/skills`, `~/.kiro/skills`) on this machine.
 
@@ -246,9 +246,9 @@ Pin data, tree snapshots, and operation results are stored only in the `.structm
 <a id="japanese"></a>
 ## Japanese (日本語)
 
-**StructMap-Solo** は、Markdown、JSON、YAML、XML、TOML、JSON Schema、NDJSON、Env (.env) ファイルのドキュメント構造・階層構造をサイドバー（エクスプローラービュー）で直感的に可視化する、軽量で 100% ローカル動作の VS Code 拡張機能です。
+**StructMap-Jam** は、Markdown、JSON、YAML、XML、TOML、JSON Schema、NDJSON、Env (.env) ファイルの構造を、エクスプローラーのサイドバーにツリーで表示する、軽量で 100% ローカル動作の VS Code 拡張機能です。
 
-ドキュメントや設定ファイルが大規模化・複雑化すると、全体構造の把握や特定のノード・見出しへのアクセスが困難になります。StructMap-Solo は、エディタで開いているファイルをリアルタイムに解析し、AI や外部サービスに頼ることなく、アウトラインやオブジェクトのツリー構造を対話的に表示・操作できるようにします。
+ドキュメントや設定ファイルが大規模化・複雑化すると、全体構造の把握や特定のノード・見出しへのアクセスが困難になります。StructMap-Jam は、エディタで開いているファイルをリアルタイムに解析し、アウトラインやオブジェクトのツリー構造を対話的に表示・操作できるようにします。処理はすべてローカルで完結し、拡張機能自体が AI や外部サービスを使うことはありません。2.0 では、ノードにラベル（A、B、C…）付きのピンを付け、同梱スキル `structmap-jam` を通じて AI エージェントと「同じ構造」を指し合えるようになりました。ピンを使わない場合、既存機能の見た目も動作も従来と変わりません。
 
 ![StructMap ビューのスクリーンショット](docs/screenshot.png)
 
@@ -293,8 +293,8 @@ Pin data, tree snapshots, and operation results are stored only in the `.structm
    - **ルート表示**: ルートノードの表示/非表示を切り替えられます。
    - 表示設定はエディタを再起動しても保持されます。
 
-6. **ローカルファースト・プライバシーファースト・AI 不使用**
-   - すべての解析・描画処理がローカル環境で完了します。テレメトリや外部接続は行わず、AI やクラウドサービスにも一切依存しません。
+6. **ローカルファースト・プライバシーファースト**
+   - すべての解析・描画処理がローカル環境で完結します。テレメトリや外部接続は行いません。拡張機能自体に AI は組み込まれておらず、エージェントとの連携（機能 7）も、このマシン上の通常のファイルを介して行われます。
 
 7. **ピンとラベルによるエージェント連携（任意）**
    - ツリーのノードにラベル（A、B、C…）と任意のメモ付きのピンを付け、AI エージェントと「同じ構造」を指し合えます。
@@ -328,11 +328,11 @@ Pin data, tree snapshots, and operation results are stored only in the `.structm
 
 ##### A. VS Code UI からインストール
 1. VS Code を開き、左側のアクティビティバーにある **拡張機能アイコン**（`Ctrl+Shift+X` / `Cmd+Shift+X`）をクリックします。
-2. 検索窓に `StructMap-Solo` と入力します。
-3. 一覧に表示された **StructMap-Solo** の **「インストール (Install)」** ボタンをクリックします。
+2. 検索窓に `StructMap-Jam` と入力します。
+3. 一覧に表示された **StructMap-Jam** の **「インストール (Install)」** ボタンをクリックします。
 
 ##### B. VS Code Marketplace Web ページからインストール
-1. [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo) の StructMap-Solo ページにアクセスします。
+1. [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo) の StructMap-Jam ページにアクセスします。
 2. **「Install」** ボタンをクリックし、ブラウザの指示に従って VS Code で開いてインストールします。
 
 ---
@@ -340,7 +340,7 @@ Pin data, tree snapshots, and operation results are stored only in the `.structm
 #### 方法 2: Open VSX Registry からのインストール
 
 VSCodium や Gitpod、Eclipse Theia など Open VSX を利用する環境の場合：
-1. [Open VSX Registry の StructMap-Solo ページ](https://open-vsx.org/extension/masanori-satake/structmap-solo) にアクセスします。
+1. [Open VSX Registry の StructMap-Jam ページ](https://open-vsx.org/extension/masanori-satake/structmap-solo) にアクセスします。
 2. エディタの拡張機能ビューから検索してインストールするか、`.vsix` パッケージをダウンロードしてインストールします。
 
 ---
@@ -350,8 +350,8 @@ VSCodium や Gitpod、Eclipse Theia など Open VSX を利用する環境の場�
 ネットワーク制限のある環境やテスト目的で `.vsix` ファイルから直接インストール・更新を行う手順は以下の通りです。
 
 ##### 手順 1: VSIX ファイルのダウンロード
-1. 本リポジトリの [GitHub Releases](https://github.com/masanori-satake/StructMap-Solo/releases) ページにアクセスします。
-2. 最新リリースの **Assets** セクションから、`.vsix` ファイル（例: `structmap-solo-1.9.14.vsix`）をダウンロードします。
+1. 本リポジトリの [GitHub Releases](https://github.com/masanori-satake/StructMap-Jam/releases) ページにアクセスします。
+2. 最新リリースの **Assets** セクションから、`.vsix` ファイル（例: `structmap-solo-2.0.0.vsix`）をダウンロードします。
 
 ##### 手順 2: VS Code へのインストール
 1. VS Code の拡張機能ビュー（`Ctrl+Shift+X` / `Cmd+Shift+X`）を開きます。
@@ -455,7 +455,7 @@ users []
 <a id="ja-privacy"></a>
 ### 🔒 データの保存について
 
-すべての解析・描画処理はローカルで完結します。テレメトリ（利用状況送信）、クラウドサービス、AI 機能は一切使用していません。入力テキストや編集中のドキュメントがネットワーク経由で送信されることは**絶対にありません**。表示設定（型表示・ツリースタイル・ルート表示）のみが VS Code の `ExtensionContext.globalState` を通じてローカル環境に保存されます。
+すべての解析・描画処理はローカルで完結します。テレメトリ（利用状況送信）やクラウドサービスは使用していません。拡張機能自体に AI 機能は組み込まれておらず、エージェントとの連携を使う場合も、やり取りはローカルのファイル経由でのみ行われます。入力テキストや編集中のドキュメントがネットワーク経由で送信されることは**絶対にありません**。表示設定（型表示・ツリースタイル・ルート表示）のみが VS Code の `ExtensionContext.globalState` を通じてローカル環境に保存されます。
 
 ピンのデータ、ツリーのスナップショット、操作結果はワークスペース内の `.structmap/` フォルダにのみ保存され、同梱スキルはこのマシンの個人のスキル置き場（`~/.agents/skills`、`~/.kiro/skills`）にのみコピーされます。
 

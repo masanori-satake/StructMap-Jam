@@ -1,5 +1,5 @@
 {
-  "extension.description": "Local-First, Privacy-First structure visualizer for Markdown, JSON, and YAML without AI.",
+  "extension.description": "Local-first, privacy-first structure visualizer for Markdown, JSON, YAML, and more — now with labelled pins (A, B, C…) so you and your AI agent can point at the same structure.",
   "untrustedWorkspaces.description": "StructMap only parses and displays the structure of documents you open. In untrusted workspaces, features that rely on workspace settings (such as custom mappings) are limited.",
   "command.copyTree": "Copy Tree",
   "command.copyVisibleTree": "Copy Visible Tree",
