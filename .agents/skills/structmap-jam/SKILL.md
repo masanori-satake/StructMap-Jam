@@ -91,7 +91,7 @@ Use this after you have done what a human's pin asked for. It only changes the p
 Every processed operation appends one JSON line to `.structmap/ops-result.jsonl` in the workspace root. Find the line whose `opFile` is your file's final name:
 
 - `"result": "applied"` — done; for `pin.add`, the `label` field tells you the label you were issued. Re-read the snapshot to see the new state.
-- `"result": "failed"` — the request could not be carried out. Reasons include `anchor-not-found` (the node is not in the current tree — re-read the snapshot rather than guessing), `not-pinnable`, `already-pinned`, `pin-not-found`, and `label-exhausted`.
+- `"result": "failed"` — the request could not be carried out. Reasons include `anchor-not-found` (the node is not in the current tree — re-read the snapshot rather than guessing), `not-pinnable`, `already-pinned`, `pin-not-found`, `label-exhausted`, `pin-limit` (the file's ledger already holds the maximum number of pins), and `ledger-unreadable` (the file's ledger exists but cannot be read; it is preserved untouched — do not retry, and mention it to the user).
 - `"result": "rejected"` — the request broke the ownership rules (see below).
 
 ## Ownership rules

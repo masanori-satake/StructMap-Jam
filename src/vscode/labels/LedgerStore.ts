@@ -140,6 +140,23 @@ export function ensureStructMapGitignore(folderFsPath: string): void {
 }
 
 /**
+ * Outcome of attempting to load a target's ledger from disk.
+ * The distinction matters wherever a missing ledger would be
+ * created fresh: an existing file that cannot be read (oversized,
+ * malformed, or written for a different file) must never be
+ * overwritten by a new ledger, because the overwrite would silently
+ * destroy its pins, its retired records, and its label sequence
+ * (already-issued labels could then be handed out again).
+ */
+export type LedgerLoadState =
+  | { status: 'absent' }
+  | { status: 'loaded'; ledger: LabelLedger }
+  | {
+      status: 'unreadable';
+      reason: 'too-large' | 'invalid' | 'file-mismatch' | 'read-error';
+    };
+
+/**
  * Largest ledger file the store will read. Ledgers the extension
  * writes stay far below this (pin and note counts are bounded);
  * the guard only refuses planted files whose mere read and parse
@@ -156,7 +173,7 @@ const MAX_LEDGER_FILE_BYTES = 16 * 1024 * 1024;
  * ledger file changes on disk (e.g. it was edited externally).
  */
 export class LedgerStore implements PinDecorationSource, vscode.Disposable {
-  private readonly cache = new Map<string, LabelLedger | undefined>();
+  private readonly cache = new Map<string, LedgerLoadState>();
   private readonly snapshotCache = new Map<string, string>();
   private watcher: vscode.FileSystemWatcher | undefined;
   /**
@@ -228,31 +245,55 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     );
   }
 
-  private loadLedger(target: LedgerTarget): LabelLedger | undefined {
+  /**
+   * Loads the target's ledger, distinguishing a file that simply
+   * does not exist yet ('absent') from one that exists but cannot
+   * be used ('unreadable'). Read-only callers may treat both as
+   * "no ledger"; writers must check the state so an unreadable
+   * ledger is never overwritten (see LedgerLoadState).
+   */
+  private loadLedgerState(target: LedgerTarget): LedgerLoadState {
     const filePath = this.ledgerFilePath(target);
-    if (this.cache.has(filePath)) {
-      return this.cache.get(filePath);
+    const cached = this.cache.get(filePath);
+    if (cached) {
+      return cached;
     }
-    let ledger: LabelLedger | undefined;
+    let state: LedgerLoadState;
+    if (!fs.existsSync(filePath)) {
+      state = { status: 'absent' };
+    } else {
+      state = this.readLedgerFile(filePath, target);
+    }
+    this.cache.set(filePath, state);
+    return state;
+  }
+
+  private readLedgerFile(filePath: string, target: LedgerTarget): LedgerLoadState {
     try {
       // A ledger file far beyond anything the extension writes is
-      // not read into memory at all; it is treated as no ledger.
-      if (
-        fs.existsSync(filePath) &&
-        fs.statSync(filePath).size <= MAX_LEDGER_FILE_BYTES
-      ) {
-        ledger = parseLedger(fs.readFileSync(filePath, 'utf8'));
+      // not read into memory at all.
+      if (fs.statSync(filePath).size > MAX_LEDGER_FILE_BYTES) {
+        return { status: 'unreadable', reason: 'too-large' };
       }
+      const ledger = parseLedger(fs.readFileSync(filePath, 'utf8'));
+      if (!ledger) {
+        return { status: 'unreadable', reason: 'invalid' };
+      }
+      // A ledger recorded for a different file (hash collision or a
+      // hand-moved file) must not decorate this file's tree — and
+      // must not be overwritten either, as it is another file's data.
+      if (ledger.file !== target.relativePath) {
+        return { status: 'unreadable', reason: 'file-mismatch' };
+      }
+      return { status: 'loaded', ledger };
     } catch {
-      ledger = undefined;
+      return { status: 'unreadable', reason: 'read-error' };
     }
-    // A ledger recorded for a different file (hash collision or a
-    // hand-moved file) must not decorate this file's tree.
-    if (ledger && ledger.file !== target.relativePath) {
-      ledger = undefined;
-    }
-    this.cache.set(filePath, ledger);
-    return ledger;
+  }
+
+  private loadLedger(target: LedgerTarget): LabelLedger | undefined {
+    const state = this.loadLedgerState(target);
+    return state.status === 'loaded' ? state.ledger : undefined;
   }
 
   private saveLedger(target: LedgerTarget, ledger: LabelLedger): void {
@@ -260,7 +301,7 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     this.ensureGitignore(target.folder.uri.fsPath);
     fs.writeFileSync(filePath, serializeLedger(ledger), 'utf8');
-    this.cache.set(filePath, ledger);
+    this.cache.set(filePath, { status: 'loaded', ledger });
   }
 
   private ensureGitignore(folderFsPath: string): void {
@@ -275,6 +316,16 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
    */
   public getLedgerByTarget(target: LedgerTarget): LabelLedger | undefined {
     return this.loadLedger(target);
+  }
+
+  /**
+   * The load state of a target's ledger (used by the ops processor
+   * before it decides whether a missing ledger may be created):
+   * 'unreadable' means a ledger file exists but cannot be used, and
+   * it must be preserved rather than replaced.
+   */
+  public getLedgerLoadStateByTarget(target: LedgerTarget): LedgerLoadState {
+    return this.loadLedgerState(target);
   }
 
   /**
@@ -303,7 +354,10 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
    * Adds a pin owned by the given owner to the document's ledger,
    * creating the ledger on first use. anchorTail is the target node's
    * path without its first (file name) element. Returns the created
-   * pin, or undefined when the pin layer does not apply.
+   * pin, or undefined when the pin layer does not apply, when an
+   * existing ledger cannot be read (it is preserved, never
+   * overwritten, and the add fails), or when a ledger limit (label
+   * sequence, pin count) is reached.
    */
   public addPin(
     document: vscode.TextDocument,
@@ -316,15 +370,29 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     if (!target) {
       return undefined;
     }
-    let ledger = this.loadLedger(target);
-    if (!ledger) {
-      ledger = createLedger(target.relativePath, format);
+    const state = this.loadLedgerState(target);
+    if (state.status === 'unreadable') {
+      return undefined;
     }
-    const pin = addPinToLedger(ledger, {
-      path: [target.relativePath, ...anchorTail],
-      occurrence,
-      owner,
-    });
+    const ledger =
+      state.status === 'loaded'
+        ? state.ledger
+        : createLedger(target.relativePath, format);
+    let pin: LabelPin;
+    try {
+      pin = addPinToLedger(ledger, {
+        path: [target.relativePath, ...anchorTail],
+        occurrence,
+        owner,
+      });
+    } catch (error) {
+      if (error instanceof RangeError) {
+        // A limit was reached; addPin validated before mutating,
+        // so the ledger is unchanged and nothing is saved.
+        return undefined;
+      }
+      throw error;
+    }
     this.saveLedger(target, ledger);
     return pin;
   }

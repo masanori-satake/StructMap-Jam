@@ -120,12 +120,15 @@ suite('Labels: 敵対的入力への堅牢性 Test Suite', () => {
 
   suite('JSON パースの安全性', () => {
     test('__proto__ キーを含む台帳 JSON はプロトタイプを汚染しない', () => {
+      // __proto__ は計算済みキーで生成する。通常のリテラルキーだと
+      // プロトタイプ設定として扱われ、自身のプロパティにならず
+      // JSON.stringify にも現れないため、攻撃入力にならない。
       const text = JSON.stringify({
         version: 1,
         file: 'a.md',
         format: 'markdown',
         nextLabelIndex: 1,
-        __proto__: { polluted: 'yes' },
+        ['__proto__']: { polluted: 'yes' },
         pins: [
           {
             label: 'A',
@@ -135,12 +138,16 @@ suite('Labels: 敵対的入力への堅牢性 Test Suite', () => {
             status: 'open',
             createdAt: 't',
             updatedAt: 't',
-            __proto__: { polluted: 'yes' },
+            ['__proto__']: { polluted: 'yes' },
             constructor: { prototype: { polluted: 'yes' } }
           }
         ],
         retired: []
       });
+      assert.ok(
+        text.includes('"__proto__"'),
+        'フィクスチャの JSON に __proto__ キーが実際に含まれているはず'
+      );
       const ledger = parseLedger(text);
       assert.ok(ledger, '未知のキーは無視して台帳として読めるはず');
       assert.strictEqual(
