@@ -56,7 +56,7 @@ To add your own pin, remove your own pin, or declare a human's pin handled, drop
 
 Write the file under a temporary name that starts with a dot (for example `.tmp-op-<unique>.json`) and then rename it to its final name (`op-<unique>.json`). Files whose name starts with a dot are ignored, so the extension never reads a half-written operation. Give every file a unique name; operations are applied in file-name order and each file is deleted after it is processed.
 
-Write the file as UTF-8. A leading byte order mark (BOM) is accepted, but leaving it off is cleaner. Beware on Windows: PowerShell's `Set-Content -Encoding UTF8` always adds a BOM, so prefer `Set-Content -Encoding utf8NoBOM` (PowerShell 7) or `[IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding $false))` (Windows PowerShell 5.1).
+Write the file as UTF-8. A leading byte order mark (BOM) is accepted, but leaving it off is cleaner. Beware on Windows: PowerShell's `Set-Content -Encoding UTF8` always adds a BOM, so prefer `Set-Content -Encoding utf8NoBOM` (PowerShell 7) or `[IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding $false))` (Windows PowerShell 5.1; give `$path` as an absolute path — .NET resolves relative paths against the process working directory, not PowerShell's current location).
 
 ### pin.add — pin a node yourself
 
