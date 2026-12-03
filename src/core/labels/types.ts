@@ -61,8 +61,12 @@ export interface LabelPin {
 }
 
 /**
- * Record of a label that has been retired. A retired label is never
- * reissued within the same ledger.
+ * Record of a label that was retired. A retired label is never
+ * reissued within the same ledger; that guarantee comes from the
+ * monotonic nextLabelIndex (issuance never consults these records),
+ * not from the records themselves. Records are kept so the snapshot
+ * can report which labels are gone; beyond MAX_LEDGER_RETIRED the
+ * oldest records are pruned (see retirePin).
  */
 export interface RetiredLabel {
   /** The retired display label. */
@@ -87,6 +91,6 @@ export interface LabelLedger {
   nextLabelIndex: number;
   /** Active pins. */
   pins: LabelPin[];
-  /** Retired labels, kept so they are never reissued. */
+  /** Retired labels (informational; the oldest are pruned beyond MAX_LEDGER_RETIRED). */
   retired: RetiredLabel[];
 }

@@ -6,6 +6,7 @@ import {
   AgentOp,
   applyAgentOp,
   createLedger,
+  LabelLedger,
   OpOutcome,
   parseAgentOp,
 } from '../../core/labels';
@@ -230,8 +231,19 @@ export class OpsProcessor implements vscode.Disposable {
     }
     const tree = resolved.tree;
 
-    let ledger = this.deps.ledgerStore.getLedgerByTarget(target);
-    if (!ledger) {
+    const loadState = this.deps.ledgerStore.getLedgerLoadStateByTarget(target);
+    if (loadState.status === 'unreadable') {
+      // A ledger file exists but cannot be read (oversized,
+      // malformed, or recorded for a different file). It is never
+      // overwritten: the op fails and the file is left as it was,
+      // so its pins and label sequence survive until the file is
+      // repaired or removed by hand.
+      return { ...base, reason: 'ledger-unreadable' };
+    }
+    let ledger: LabelLedger;
+    if (loadState.status === 'loaded') {
+      ledger = loadState.ledger;
+    } else {
       if (op.op !== 'pin.add') {
         return { ...base, reason: 'pin-not-found' };
       }

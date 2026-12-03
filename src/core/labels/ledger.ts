@@ -1,5 +1,5 @@
 import { labelForIndex, MAX_LABEL_INDEX } from './labelSequence';
-import { LabelLedger, LabelPin, PinOwner } from './types';
+import { LabelLedger, LabelPin, MAX_LEDGER_PINS, MAX_LEDGER_RETIRED, PinOwner } from './types';
 
 /**
  * Creates an empty ledger for the given file.
@@ -42,11 +42,18 @@ export interface AddPinInput {
  * Issuance is monotonic: a label is never reissued within the same
  * ledger, even after its pin is removed or retired.
  * Throws RangeError without modifying the ledger when the label
- * sequence is exhausted (nextLabelIndex beyond MAX_LABEL_INDEX).
+ * sequence is exhausted (nextLabelIndex beyond MAX_LABEL_INDEX) or
+ * the ledger already holds MAX_LEDGER_PINS pins: a ledger the
+ * extension writes must always pass the parser's own bounds on
+ * reload, so the write side enforces the same caps the read side
+ * checks.
  */
 export function addPin(ledger: LabelLedger, input: AddPinInput, now: Date = new Date()): LabelPin {
   if (ledger.nextLabelIndex > MAX_LABEL_INDEX) {
     throw new RangeError(`Label sequence exhausted: nextLabelIndex ${ledger.nextLabelIndex}`);
+  }
+  if (ledger.pins.length >= MAX_LEDGER_PINS) {
+    throw new RangeError(`Ledger pin limit reached: ${MAX_LEDGER_PINS} pins`);
   }
   const timestamp = now.toISOString();
   const pin: LabelPin = {
@@ -101,7 +108,15 @@ export function declareResolved(
 
 /**
  * Moves an active pin to the retired records with reason 'anchor-gone'.
- * The retired label is never reissued within the same ledger.
+ * The retired label is never reissued within the same ledger:
+ * issuance depends only on the monotonic nextLabelIndex, never on
+ * the retired records.
+ * When the retired records exceed MAX_LEDGER_RETIRED, the oldest
+ * ones are pruned. Pruning cannot cause a label to be reissued
+ * (issuance never consults the retired records, and every issued
+ * index stays below nextLabelIndex, so the parser's consistency
+ * checks still hold), and it keeps the ledger within the bound the
+ * parser enforces, so a saved ledger always reloads.
  * Returns false when no active pin has the label.
  */
 export function retirePin(ledger: LabelLedger, label: string, now: Date = new Date()): boolean {
@@ -111,5 +126,8 @@ export function retirePin(ledger: LabelLedger, label: string, now: Date = new Da
   }
   ledger.pins.splice(index, 1);
   ledger.retired.push({ label, reason: 'anchor-gone', retiredAt: now.toISOString() });
+  if (ledger.retired.length > MAX_LEDGER_RETIRED) {
+    ledger.retired.splice(0, ledger.retired.length - MAX_LEDGER_RETIRED);
+  }
   return true;
 }

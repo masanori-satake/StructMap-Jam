@@ -2,7 +2,7 @@ import { StructNode } from '../model';
 import { findAnchorNode, resolveAnchor } from './anchor';
 import { isValidLabel } from './labelSequence';
 import { addPin, declareResolved, findPin, removePin } from './ledger';
-import { LabelLedger, MAX_ANCHOR_PATH_SEGMENTS, MAX_NOTE_LENGTH } from './types';
+import { LabelLedger, MAX_ANCHOR_PATH_SEGMENTS, MAX_LEDGER_PINS, MAX_NOTE_LENGTH } from './types';
 
 /**
  * Operations an agent may request through the ops inbox. The set is
@@ -49,7 +49,7 @@ export type AgentOp =
  * Outcome of applying an agent op.
  * - `applied`: the ledger was changed as requested.
  * - `failed`: the request could not be carried out (missing anchor,
- *   missing pin, duplicate, exhausted label sequence).
+ *   missing pin, duplicate, exhausted label sequence, pin limit).
  * - `rejected`: the request violated the ownership rules and was
  *   refused without touching the ledger.
  */
@@ -62,7 +62,8 @@ export type OpOutcome =
         | 'not-pinnable'
         | 'already-pinned'
         | 'pin-not-found'
-        | 'label-exhausted';
+        | 'label-exhausted'
+        | 'pin-limit';
     }
   | { result: 'rejected'; reason: 'ownership' | 'not-a-human-pin' };
 
@@ -167,7 +168,12 @@ function applyAdd(
     return { result: 'applied', label: pin.label };
   } catch (error) {
     if (error instanceof RangeError) {
-      return { result: 'failed', reason: 'label-exhausted' };
+      // addPin refuses without mutating the ledger both when the
+      // label sequence is exhausted and when the ledger already
+      // holds the maximum number of pins; report which bound hit.
+      return ledger.pins.length >= MAX_LEDGER_PINS
+        ? { result: 'failed', reason: 'pin-limit' }
+        : { result: 'failed', reason: 'label-exhausted' };
     }
     throw error;
   }

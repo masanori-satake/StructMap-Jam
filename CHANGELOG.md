@@ -2,6 +2,12 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.14] - 2026-12-03
+
+### 修正 (Fixed)
+- Follow-up fixes to the 1.9.13 pin/label hardening, from review of that change. A ledger file that exists but cannot be read (oversized, malformed, over the pin/retired caps, or recorded for a different file) was previously indistinguishable from a missing ledger, so adding a pin — from the tree UI or through `.structmap/ops/` — replaced it with a fresh ledger, silently discarding its pins, retired records, and label sequence. Loading now distinguishes "absent" from "unreadable": an unreadable ledger is preserved untouched and the add fails (ops records the reason as `ledger-unreadable`). The write side now enforces the same caps the parser checks: a pin add that would exceed the 10,000-pin ledger limit is refused without changing the ledger (ops reports `pin-limit`), and retired records beyond 10,000 are pruned oldest-first — labels are never reissued, because issuance depends only on the monotonic label counter, never on the retired records. Together these guarantee that a ledger the extension writes always passes its own parser on reload. A regression test for prototype pollution was also corrected so its `__proto__` fixture genuinely exercises the attack input. Behaviour for ordinary use is unchanged; all pre-existing tests pass unchanged.
+- 1.9.13 のピン／ラベル層の堅牢化に対するレビュー指摘を受けてのフォローアップ修正。従来は、台帳ファイルが存在するのに読めない場合（サイズ超過、形式不正、ピン数・退役数の上限超過、別ファイルの台帳）と、台帳が存在しない場合を区別できず、ツリー UI からでも `.structmap/ops/` 経由でも、ピンを追加すると新しい台帳で上書きしてしまい、既存のピン・退役記録・ラベル採番の状態が失われていた。読込で「存在しない」と「読めない」を区別するようにし、読めない台帳は決して上書きせず、追加は失敗として返す（ops では理由を `ledger-unreadable` として記録する）。あわせて、保存側でも読込側と同じ上限を守るようにした。ピン数が台帳の上限（10,000件）に達した追加は台帳を変更せず拒否し（ops では `pin-limit` と記録する）、退役記録が10,000件を超える場合は最古のものから整理する。ラベルの払い出しは単調増加するカウンタのみに依存し、退役記録には依存しないため、整理によってラベルが再発行されることはない。これらにより、拡張が書いた台帳は必ず自らのパーサーで読み直せることを担保する。プロトタイプ汚染の回帰テストについても、フィクスチャが攻撃入力を実際に検査するよう修正した。通常の利用における動作変更はなく、既存テストはすべて無変更で通過する。
+
 ## [1.9.13] - 2026-12-03
 
 ### 修正 (Fixed)
