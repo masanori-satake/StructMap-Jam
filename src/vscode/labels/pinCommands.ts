@@ -40,10 +40,12 @@ function l10nText(message: string, ...args: Array<string | number>): string {
 
 /**
  * Registers the human pin operations: `structmap-solo.pinNode` and
- * `structmap-solo.unpinNode`. Both are deliberately quiet no-ops
- * when the target is not pinnable (root/range node, file outside
- * any workspace, no tree), so invoking them from the palette in an
- * unsupported context never surfaces an error.
+ * `structmap-solo.unpinNode`. With no pinnable target (no item,
+ * root/range node) both stay quiet no-ops, so invoking them from
+ * the palette in an unsupported context never surfaces an error.
+ * Once the user has pointed at a concrete pinnable node, however,
+ * a pin that cannot be placed is reported with its reason instead
+ * of failing silently.
  */
 export function registerPinCommands(
   context: vscode.ExtensionContext,
@@ -60,14 +62,22 @@ export function registerPinCommands(
         if (!isPinnableNode(item.node)) {
           return;
         }
+        // The user pointed at a concrete pinnable node: from here
+        // on, a pin that cannot be placed is reported, not silent.
+        // The anchor comes from the item itself, fixed when its
+        // tree was built; matching the node against the provider's
+        // retained tree would fail whenever a re-parse has since
+        // replaced that tree's node objects.
         const provider = deps.treeDataProvider;
         const document = provider.getTargetDocument();
-        if (!document) {
-          return;
-        }
-        const anchor = provider.computePinAnchor(item.node);
-        const format = provider.getLastSourceFormat();
-        if (!anchor || !format) {
+        const anchor = item.pinAnchor;
+        const format = item.sourceFormat ?? provider.getLastSourceFormat();
+        if (!document || !anchor || !format) {
+          void vscode.window.showErrorMessage(
+            l10nText(
+              'StructMap: Could not determine where to place the pin. Refresh the tree and try again.'
+            )
+          );
           return;
         }
         const pin = deps.ledgerStore.addPin(
@@ -79,6 +89,11 @@ export function registerPinCommands(
         );
         if (!pin) {
           // The file is outside any workspace: pins do not apply.
+          void vscode.window.showInformationMessage(
+            l10nText(
+              'StructMap: Pins are only available for files inside a workspace.'
+            )
+          );
           return;
         }
         provider.refresh();
