@@ -67,7 +67,7 @@ As documents and configuration files grow larger and more complex, grasping the 
 7. **Pins & Labels for Agent Collaboration (Optional)**
    - Pin nodes in the tree with labels (A, B, C…) and optional notes, so you and your AI agent can point at the same structure.
    - The bundled `structmap-jam` skill lets the agent read a labelled snapshot of the tree and pin nodes of its own. The agent can declare your pins handled, but it can never delete them.
-   - Everything stays local: pins, snapshots, and the skill are plain files in your workspace and personal folders, and the extension itself still makes no network calls.
+   - Everything lives in plain files on your machine: pins and snapshots in your workspace, the skill in your personal folders — and the extension itself still makes no network calls.
 
 ---
 
@@ -159,7 +159,7 @@ users []
 
 #### 4. Pins and the Agent Skill
 
-Right-click a node in the tree and choose **Add Pin** to mark it with a label (A, B, C…) and an optional note — for example, to tell your AI agent exactly which section to rework. Choose **Remove Pin** to take a pin off. A pin follows edits while its node survives; when the node disappears, the label is retired and never reused within the file. Pins are stored per file under `.structmap/labels/` in your workspace (added to `.gitignore` automatically), and a labelled snapshot of the tree is published under `.structmap/snapshot/` for the agent to read.
+Right-click a node in the tree and choose **Add Pin** to mark it with a label (A, B, C…) and an optional note — for example, to tell your AI agent exactly which section to rework. Choose **Remove Pin** to take a pin off. A pin follows edits while its node survives; when the node disappears, the label is retired and never reused within the file. Pins are stored per file under `.structmap/labels/` in your workspace (the `.structmap/` folder is added to `.gitignore` automatically, on a best-effort basis), and a labelled snapshot of the tree is published under `.structmap/snapshot/` for the agent to read.
 
 The bundled `structmap-jam` skill teaches the agent this shared board: the agent reads the snapshot, pins nodes of its own, and can declare your pins handled — but it can never delete them; removing a pin is always your call. On first run the extension offers to copy the skill into your personal skill folders (`~/.agents/skills/structmap-jam` and `~/.kiro/skills/structmap-jam`), where it works in every project. You can also run **Install Bundled Skill**, **Update Bundled Skill**, or **Remove Bundled Skill** from the Command Palette at any time.
 
@@ -212,9 +212,9 @@ Settings can be changed via VS Code Settings (`Ctrl+,` / `Cmd+,`).
 <a id="en-privacy"></a>
 ### 🔒 Data Storage & Privacy
 
-All parsing and rendering occur locally. There is no telemetry, no cloud service, and no AI built into the extension itself; when you use the agent collaboration, it happens through local files only. Your input text and active document contents are **never** transmitted over any network. Only display settings (type mode, tree style, root display) are stored locally via `ExtensionContext.globalState`.
+All parsing and rendering occur locally. The extension itself has no telemetry, uses no cloud service, and contains no AI — and it **never** transmits your input text or active document contents over any network. Only display settings (type mode, tree style, root display) are stored locally via `ExtensionContext.globalState`.
 
-Pin data, tree snapshots, and operation results are stored only in the `.structmap/` folder inside your workspace, and the bundled skill is copied only into your personal skill folders (`~/.agents/skills`, `~/.kiro/skills`) on this machine.
+Pin data, tree snapshots, and operation results are stored only in the `.structmap/` folder inside your workspace, and the bundled skill is copied only into your personal skill folders (`~/.agents/skills`, `~/.kiro/skills`) on this machine. The extension adds `.structmap/` to your workspace's `.gitignore` automatically, on a best-effort basis; if that write fails, add the line yourself so pin notes are not committed by accident. When you use the agent collaboration, the snapshot reaches your agent through these local files; what your agent itself sends over the network is governed by that agent's own settings and terms, not by this extension.
 
 ---
 
@@ -299,7 +299,7 @@ Pin data, tree snapshots, and operation results are stored only in the `.structm
 7. **ピンとラベルによるエージェント連携（任意）**
    - ツリーのノードにラベル（A、B、C…）と任意のメモ付きのピンを付け、AI エージェントと「同じ構造」を指し合えます。
    - 同梱スキル `structmap-jam` により、エージェントはラベル付きツリーのスナップショットを読んで自分のピンも付けられます。あなたのピンへ「対応済み」を申告することはできますが、削除することはできません。
-   - すべてローカルで完結します。ピン、スナップショット、スキルはいずれもワークスペース内と個人フォルダ内の通常のファイルで、拡張機能自体が外部接続を行うことはありません。
+   - いずれもこのマシン上の通常のファイルです。ピンとスナップショットはワークスペース内、スキルは個人フォルダ内にあり、拡張機能自体が外部接続を行うことはありません。
 
 ---
 
@@ -402,7 +402,7 @@ users []
 
 #### 4. ピンとエージェントスキル
 
-ツリーのノードを右クリックして **ピンを付ける** を選ぶと、ラベル（A、B、C…）と任意のメモ付きでそのノードを指せます。たとえば「この節を直してほしい」とエージェントに正確に伝えるための印です。外すときは **ピンを外す** を選びます。ピンはノードが残る限り編集に追従し、ノードが消えるとラベルは退役してファイル内では再利用されません。ピンのデータはワークスペース内の `.structmap/labels/` にファイルごとに保存され（`.gitignore` へ自動で追加されます）、エージェントが読むためのラベル付きスナップショットが `.structmap/snapshot/` に出力されます。
+ツリーのノードを右クリックして **ピンを付ける** を選ぶと、ラベル（A、B、C…）と任意のメモ付きでそのノードを指せます。たとえば「この節を直してほしい」とエージェントに正確に伝えるための印です。外すときは **ピンを外す** を選びます。ピンはノードが残る限り編集に追従し、ノードが消えるとラベルは退役してファイル内では再利用されません。ピンのデータはワークスペース内の `.structmap/labels/` にファイルごとに保存され（`.structmap/` フォルダは `.gitignore` へ自動で追加されます。ベストエフォートのため、失敗した場合は手動で追加してください）、エージェントが読むためのラベル付きスナップショットが `.structmap/snapshot/` に出力されます。
 
 同梱スキル `structmap-jam` は、この共有ボードの使い方をエージェントに教えるものです。エージェントはスナップショットを読み、自分のピンを付け、あなたのピンへ「対応済み」を申告できますが、あなたのピンを削除することはできません。ピンを外すのは常にあなたの判断です。初回起動時に、スキルを個人のスキル置き場（`~/.agents/skills/structmap-jam` と `~/.kiro/skills/structmap-jam`）へコピーするか確認します。コマンドパレットから **同梱スキルをインストール**、**同梱スキルを更新**、**同梱スキルを削除** をいつでも実行できます。
 
@@ -455,9 +455,9 @@ users []
 <a id="ja-privacy"></a>
 ### 🔒 データの保存について
 
-すべての解析・描画処理はローカルで完結します。テレメトリ（利用状況送信）やクラウドサービスは使用していません。拡張機能自体に AI 機能は組み込まれておらず、エージェントとの連携を使う場合も、やり取りはローカルのファイル経由でのみ行われます。入力テキストや編集中のドキュメントがネットワーク経由で送信されることは**絶対にありません**。表示設定（型表示・ツリースタイル・ルート表示）のみが VS Code の `ExtensionContext.globalState` を通じてローカル環境に保存されます。
+すべての解析・描画処理はローカルで完結します。テレメトリ（利用状況送信）やクラウドサービスは使用しておらず、拡張機能自体に AI 機能も組み込まれていません。拡張機能が、入力テキストや編集中のドキュメントをネットワーク経由で送信することは**絶対にありません**。表示設定（型表示・ツリースタイル・ルート表示）のみが VS Code の `ExtensionContext.globalState` を通じてローカル環境に保存されます。
 
-ピンのデータ、ツリーのスナップショット、操作結果はワークスペース内の `.structmap/` フォルダにのみ保存され、同梱スキルはこのマシンの個人のスキル置き場（`~/.agents/skills`、`~/.kiro/skills`）にのみコピーされます。
+ピンのデータ、ツリーのスナップショット、操作結果はワークスペース内の `.structmap/` フォルダにのみ保存され、同梱スキルはこのマシンの個人のスキル置き場（`~/.agents/skills`、`~/.kiro/skills`）にのみコピーされます。`.structmap/` はワークスペースの `.gitignore` へ自動で追加されますが、これはベストエフォートです。書き込みに失敗した場合は、メモを含むピン情報が誤って Git に入らないよう、`.gitignore` に `.structmap/` を手動で追加してください。エージェントとの連携を使う場合、スナップショットはこれらのローカルファイル経由でエージェントに渡ります。その先でエージェント自身が何を送信するかは、本拡張機能ではなく、利用するエージェントの設定と仕様に依存します。
 
 ---
 
