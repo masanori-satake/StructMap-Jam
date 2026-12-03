@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.7] - 2026-12-04
+
+### 修正 (Fixed)
+- **Pressing Esc at the Add Pin note prompt now cancels the pin instead of placing it.** The pin used to be created first and the note asked for afterwards, so dismissing the prompt with Esc — the natural way to cancel — still left the pin standing, with no note. The order is now reversed: **Add Pin** asks for the optional note first, confirming it (an empty note is fine) creates the pin, and Esc ends the operation without creating anything. The note prompt's wording no longer names a label, because the pin — and its label — does not exist yet when the prompt appears. The tests that fixed the old order (pin created before the prompt) were updated to the new one, and a regression test covers the Esc path.
+- **ピンを付ける際のメモ入力で ESC を押すと、ピンごとキャンセルされるようにしました。** 従来は先にピンを作ってからメモを尋ねていたため、キャンセルのつもりで ESC を押しても、メモなしのピンが残ってしまいました。順序を入れ替え、**ピンを付ける** ではまず任意のメモを尋ね、確定（空でも可）した場合にだけピンを作ります。ESC を押せば、ピンを作らずに終わります。入力欄の文言は、表示時点ではピンもラベルもまだ存在しないため、ラベル名を含まない形に変えました。旧来の順序（ピン作成が先）を固定していたテストは新しい順序に合わせて更新し、ESC の経路を検証する回帰テストを追加しました。
+
 ## [2.0.6] - 2026-12-04
 
 ### 追加 (Added)

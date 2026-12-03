@@ -87,8 +87,12 @@ function capturePinCommands(
     handlers.set(command, callback);
     return { dispose: () => {} };
   };
+  // The note prompt is confirmed with an empty note (Enter): since
+  // 2.0.7 the prompt comes before the pin, and only a confirmation
+  // creates one. Tests that simulate Esc override this stub with
+  // one returning undefined.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (vscode.window as any).showInputBox = async () => undefined;
+  (vscode.window as any).showInputBox = async () => '';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (vscode.window as any).showInformationMessage = async (message: string) => {
     infoMessages.push(message);
@@ -212,6 +216,27 @@ suite('Pin layer: pin commands across parse generations', () => {
     assert.ok(ledger, 'a ledger should have been created');
     assert.strictEqual(ledger.pins.length, 1);
     assert.deepStrictEqual(ledger.pins[0].path, ['data.json', 'a', 'b']);
+    assert.deepStrictEqual(ui.errorMessages, []);
+  });
+
+  test('pinNode cancelled at the note prompt (Esc) creates no pin', async () => {
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+    const aItem = childItem(rootItem, 'a');
+
+    const { handlers, ui } = registerCommands();
+    // Esc at the note prompt: showInputBox resolves to undefined,
+    // which must cancel the operation before any pin is created.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (vscode.window as any).showInputBox = async () => undefined;
+    try {
+      await handlers.get('structmap-solo.pinNode')!(aItem);
+    } finally {
+      ui.restore();
+    }
+
+    assert.strictEqual(store.getLedger(document), undefined);
+    assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
+    assert.deepStrictEqual(ui.infoMessages, []);
     assert.deepStrictEqual(ui.errorMessages, []);
   });
 
