@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Solo",
   "description": "%extension.description%",
-  "version": "1.9.11",
+  "version": "1.9.12",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {
@@ -112,6 +112,24 @@
         "title": "%command.unpinNode%",
         "category": "StructMap",
         "icon": "$(pinned)"
+      },
+      {
+        "command": "structmap-solo.installSkills",
+        "title": "%command.installSkills%",
+        "category": "StructMap",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "structmap-solo.updateSkills",
+        "title": "%command.updateSkills%",
+        "category": "StructMap",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "structmap-solo.removeSkills",
+        "title": "%command.removeSkills%",
+        "category": "StructMap",
+        "icon": "$(trash)"
       }
     ],
     "views": {

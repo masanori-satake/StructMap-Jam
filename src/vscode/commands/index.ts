@@ -8,6 +8,10 @@ import { VisibleTreeProjection } from '../view/VisibleTreeProjection';
 import { structMapTreeView, updateTreeStyleDescription } from '../view/StructMapView';
 import { registerPinCommands } from '../labels/pinCommands';
 import { OpsProcessor } from '../labels/OpsProcessor';
+import {
+  maybeOfferBundledSkill,
+  registerSkillCommands,
+} from '../skills/registerSkillCommands';
 import { clampMaxArrayItems, clampMaxFileSizeMB } from '../../utils/configClamp';
 
 /**
@@ -322,5 +326,13 @@ export function registerCommands(
       context.subscriptions.push(opsProcessor);
       opsProcessor.start();
     }
+    // Bundled skill: the install/update/remove commands, plus the
+    // first-run offer and silent refresh of the deployment. This is
+    // wired here (not in extension.ts) for the same reason as the
+    // pin layer: callers without a tree view see no new behaviour,
+    // and the offer flow itself stays inert in contexts that lack
+    // the real activation state.
+    registerSkillCommands(context);
+    void maybeOfferBundledSkill(context);
   }
 }

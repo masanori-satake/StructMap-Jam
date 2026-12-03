@@ -20,5 +20,22 @@
   "(by agent)": "(エージェント)",
   "Declared as handled by the agent.": "エージェントが対応済みと申告しました。",
   "Note for pin {0} (optional)": "ピン {0} へのメモ（任意）",
-  "Retired pins whose targets no longer exist: {0}": "対象が無くなったためピンを退役しました: {0}"
+  "Retired pins whose targets no longer exist: {0}": "対象が無くなったためピンを退役しました: {0}",
+  "Copy": "コピーする",
+  "Later": "後で",
+  "Overwrite": "上書きする",
+  "Skip": "スキップ",
+  "Delete": "削除",
+  "Cancel": "キャンセル",
+  "StructMap: Copy the bundled skill (an instruction file for your AI agent) to the shared skill folders ~/.agents/skills and ~/.kiro/skills? It will then work in every project.": "StructMap: 同梱スキル（AI エージェントへの指示書ファイル）を、共通の置き場 ~/.agents/skills と ~/.kiro/skills にコピーしますか？ どのプロジェクトでも使えるようになります",
+  "StructMap: Bundled skill deployed to your personal folders (~/.agents/skills and ~/.kiro/skills)": "StructMap: 同梱スキルを個人領域（~/.agents/skills と ~/.kiro/skills）に展開しました",
+  "StructMap: Bundled skill updated to {0}": "StructMap: 同梱スキルを {0} に更新しました",
+  "StructMap: The deployed skill has been edited. Overwrite it with the latest bundled version?": "StructMap: 展開済みのスキルが編集されています。最新の同梱版で上書きしますか？",
+  "StructMap: The bundled skill is already up to date ({0})": "StructMap: 同梱スキルは既に最新です（{0}）",
+  "StructMap: Bundled skill updated to the latest version": "StructMap: 同梱スキルを最新版に更新しました",
+  "Remove the bundled skill (structmap-jam) from your personal folders (~/.agents/skills and ~/.kiro/skills)?": "個人領域の同梱スキル（~/.agents/skills と ~/.kiro/skills の structmap-jam）を削除しますか？",
+  "{0} deployed skill file(s) have been edited. Delete them anyway?": "編集済みのスキルファイルが {0} 件あります。それでも削除しますか？",
+  "StructMap: Kept {0} edited file(s)": "StructMap: 編集済みの {0} 件は残しました",
+  "StructMap: Bundled skill removed from your personal folders": "StructMap: 同梱スキルを個人領域から削除しました",
+  "StructMap: No bundled skill to remove": "StructMap: 削除できる同梱スキルはありませんでした"
 }
