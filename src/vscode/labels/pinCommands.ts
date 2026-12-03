@@ -80,6 +80,16 @@ export function registerPinCommands(
           );
           return;
         }
+        // The note is asked for before the pin exists: confirming
+        // the prompt (Enter, empty is fine) creates the pin, while
+        // Esc dismisses the prompt and cancels the whole operation,
+        // leaving no pin behind.
+        const note = await vscode.window.showInputBox({
+          prompt: l10nText('Note for the pin (optional)'),
+        });
+        if (note === undefined) {
+          return;
+        }
         const pin = deps.ledgerStore.addPin(
           document,
           anchor.pathTail,
@@ -98,11 +108,6 @@ export function registerPinCommands(
         }
         provider.refresh();
 
-        // The pin already stands; the note is optional and skipping
-        // it (empty input or Esc) leaves the pin without a note.
-        const note = await vscode.window.showInputBox({
-          prompt: l10nText('Note for pin {0} (optional)', pin.label),
-        });
         if (note) {
           deps.ledgerStore.setPinNote(document, pin.label, note);
           provider.refresh();

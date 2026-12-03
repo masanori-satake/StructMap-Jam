@@ -20,7 +20,7 @@
   "(by agent)": "(エージェント)",
   "Open": "未対応",
   "Declared as handled by the agent.": "エージェントが対応済みと申告しました。",
-  "Note for pin {0} (optional)": "ピン {0} へのメモ（任意）",
+  "Note for the pin (optional)": "ピンへのメモ（任意）",
   "Retired pins whose targets no longer exist: {0}": "対象が無くなったためピンを退役しました: {0}",
   "Copy": "コピーする",
   "Later": "後で",
