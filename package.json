@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Solo",
   "description": "%extension.description%",
-  "version": "1.9.12",
+  "version": "1.9.13",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {

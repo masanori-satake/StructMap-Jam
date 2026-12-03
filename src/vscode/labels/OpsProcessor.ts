@@ -55,6 +55,13 @@ const OPS_DIR_PARTS = ['.structmap', 'ops'];
 const OPS_RESULT_FILE = 'ops-result.jsonl';
 
 /**
+ * Largest ops file the processor will read. A well-formed op is a
+ * small JSON document; anything beyond this is refused from its
+ * size alone, before the content is read into memory.
+ */
+const MAX_OPS_FILE_BYTES = 8 * 1024 * 1024;
+
+/**
  * Whether a workspace-relative path from an op file is safe to act
  * on: relative, '/'-separated, and without parent traversals. Ops
  * files are local, but they are still external input to the
@@ -193,6 +200,13 @@ export class OpsProcessor implements vscode.Disposable {
       opFile,
       result: 'failed',
     };
+    try {
+      if (fs.statSync(path.join(opsDir, opFile)).size > MAX_OPS_FILE_BYTES) {
+        return { ...base, reason: 'too-large' };
+      }
+    } catch {
+      return { ...base, reason: 'unreadable' };
+    }
     let text: string;
     try {
       text = fs.readFileSync(path.join(opsDir, opFile), 'utf8');

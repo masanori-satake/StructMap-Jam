@@ -2,6 +2,12 @@
 
 "StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [1.9.13] - 2026-12-03
+
+### 修正 (Fixed)
+- Hardened the pin/label layer against adversarial text, based on a focused audit of the 1.9.9–1.9.12 additions. A pin note or a document node name containing newlines could previously break the line structure of the `.structmap/snapshot/` file and forge pin entries or section headings for the agent reading it; snapshot rendering now escapes CR/LF (and strips other control characters) in node names, notes, and other free-text fields, so every value stays on its own line. Ordinary names and notes render exactly as before. The audit also added input bounds where outside text enters the layer: notes are limited to 1,000 characters, anchor paths and ledger pin/retired counts are capped at the parsers' node bound, oversized ops files (over 8 MiB) and ledger files (over 16 MiB) are refused before being read, and an over-limit note is refused at input instead of being stored. Inputs that were already safe were pinned down with regression tests: quotes and XML/HTML tags in notes stay inert literal text (tree tooltips are plain strings, never Markdown), `__proto__` keys in ledger/ops JSON do not pollute prototypes, and extremely deeply nested JSON is rejected without throwing. No behaviour changes for ordinary use; all pre-existing tests pass unchanged.
+- ピン／ラベル層について、1.9.9〜1.9.12 で追加した部分を対象に敵対的テキストへの監査を行い、堅牢化した。従来は、ピンのメモやドキュメントのノード名に改行が含まれると `.structmap/snapshot/` の行構造が壊れ、エージェントが読むスナップショットに偽のピン行や節見出しを注入できた。スナップショット描画では、ノード名・メモなどの自由テキストについて CR/LF をエスケープし（その他の制御文字は除去し）、すべての値が自分の行の中に収まるようにした。通常の名前やメモの描画は従来と完全に同一である。あわせて、外からのテキストが層に入る箇所に入力上限を設けた。メモは1,000文字まで、アンカーパスと台帳のピン数・退役数はパーサーのノード上限に合わせた上限を設け、大きすぎる ops ファイル（8 MiB 超）と台帳ファイル（16 MiB 超）は読み込む前に拒否し、上限を超えるメモは保存せず入力時点で拒否する。もともと安全だった入力については回帰テストで固定した。メモ内のクォートや XML/HTML タグは無害なリテラルとして残ること（ツリーのツールチップはプレーン文字列で Markdown ではない）、台帳／ops の JSON に `__proto__` キーが含まれてもプロトタイプ汚染が起きないこと、極端に深いネストの JSON が例外なく拒否されることを確認した。通常の利用における動作変更はなく、既存テストはすべて無変更で通過する。
+
 ## [1.9.12] - 2026-12-03
 
 ### 追加 (Added)

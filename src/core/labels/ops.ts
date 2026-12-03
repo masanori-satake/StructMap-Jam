@@ -2,7 +2,7 @@ import { StructNode } from '../model';
 import { findAnchorNode, resolveAnchor } from './anchor';
 import { isValidLabel } from './labelSequence';
 import { addPin, declareResolved, findPin, removePin } from './ledger';
-import { LabelLedger } from './types';
+import { LabelLedger, MAX_ANCHOR_PATH_SEGMENTS, MAX_NOTE_LENGTH } from './types';
 
 /**
  * Operations an agent may request through the ops inbox. The set is
@@ -101,10 +101,16 @@ export function parseAgentOp(text: string): AgentOp | undefined {
     if (!isStringArray(raw.path) || raw.path.length === 0 || raw.path[0] !== raw.file) {
       return undefined;
     }
+    if (raw.path.length > MAX_ANCHOR_PATH_SEGMENTS) {
+      return undefined;
+    }
     if (!isNonNegativeInteger(raw.occurrence)) {
       return undefined;
     }
-    if (raw.note !== undefined && typeof raw.note !== 'string') {
+    if (
+      raw.note !== undefined &&
+      (typeof raw.note !== 'string' || raw.note.length > MAX_NOTE_LENGTH)
+    ) {
       return undefined;
     }
     const op: AgentOp = {

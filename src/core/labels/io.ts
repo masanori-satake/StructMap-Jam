@@ -1,5 +1,13 @@
 import { indexForLabel, isValidLabel, MAX_LABEL_INDEX } from './labelSequence';
-import { LabelLedger, LabelPin, RetiredLabel } from './types';
+import {
+  LabelLedger,
+  LabelPin,
+  MAX_ANCHOR_PATH_SEGMENTS,
+  MAX_LEDGER_PINS,
+  MAX_LEDGER_RETIRED,
+  MAX_NOTE_LENGTH,
+  RetiredLabel
+} from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -23,6 +31,9 @@ function parsePin(value: unknown): LabelPin | undefined {
   if (!isStringArray(value.path) || value.path.length === 0) {
     return undefined;
   }
+  if (value.path.length > MAX_ANCHOR_PATH_SEGMENTS) {
+    return undefined;
+  }
   if (!isNonNegativeInteger(value.occurrence)) {
     return undefined;
   }
@@ -32,7 +43,10 @@ function parsePin(value: unknown): LabelPin | undefined {
   if (value.status !== 'open' && value.status !== 'resolvedDeclared') {
     return undefined;
   }
-  if (value.note !== undefined && typeof value.note !== 'string') {
+  if (
+    value.note !== undefined &&
+    (typeof value.note !== 'string' || value.note.length > MAX_NOTE_LENGTH)
+  ) {
     return undefined;
   }
   if (typeof value.createdAt !== 'string' || typeof value.updatedAt !== 'string') {
@@ -103,6 +117,9 @@ export function parseLedger(text: string): LabelLedger | undefined {
     return undefined;
   }
   if (!Array.isArray(raw.pins) || !Array.isArray(raw.retired)) {
+    return undefined;
+  }
+  if (raw.pins.length > MAX_LEDGER_PINS || raw.retired.length > MAX_LEDGER_RETIRED) {
     return undefined;
   }
 
