@@ -8,6 +8,7 @@ import { VisibleTreeProjection } from '../view/VisibleTreeProjection';
 import { structMapTreeView, updateTreeStyleDescription } from '../view/StructMapView';
 import { registerPinCommands } from '../labels/pinCommands';
 import { OpsProcessor } from '../labels/OpsProcessor';
+import { PinDecorationManager } from '../labels/PinDecorations';
 import {
   maybeOfferBundledSkill,
   registerSkillCommands,
@@ -91,6 +92,12 @@ export function registerCommands(
   treeView?: vscode.TreeView<StructTreeItem>,
   treeExpansionState?: TreeExpansionState
 ): void {
+  // The editor-side pin decorations, created with the pin layer
+  // below when a tree view is at hand. The jump command pulses
+  // through it when it exists; without a tree view it stays
+  // undefined and jumps behave exactly as before.
+  let pinDecorations: PinDecorationManager | undefined;
+
   context.subscriptions.push(
     vscode.commands.registerCommand('structmap-solo.copyTree', async () => {
       const document = resolveTargetDocument(treeDataProvider);
@@ -295,7 +302,13 @@ export function registerCommands(
             preview: false,
           });
         }
-        nodeNavigator.jumpToNode(editor, node);
+        const jumped = nodeNavigator.jumpToNode(editor, node);
+        if (jumped && pinDecorations) {
+          // Landing on a pinned node pulses its section once, so
+          // the jump target is visible in the editor, not just
+          // centred. Unpinned nodes are a no-op.
+          pinDecorations.pulseNode(node);
+        }
       }
     )
   );
@@ -314,6 +327,16 @@ export function registerCommands(
         treeView,
         ledgerStore: pinStore,
       });
+      // Editor decorations for pins: a plum wash over each pinned
+      // node's section, driven by the provider's tree builds so
+      // the editor always mirrors the parse the tree shows.
+      pinDecorations = new PinDecorationManager({
+        ledgerStore: pinStore,
+        nodeNavigator,
+        onDidBuildTree: treeDataProvider.onDidBuildTree,
+      });
+      context.subscriptions.push(pinDecorations);
+      pinDecorations.start();
       // Agent ops inbox: applies the agent's pin operations from
       // `.structmap/ops/` through the same ledger store, so the
       // extension stays the only writer of ledger files.
@@ -322,6 +345,8 @@ export function registerCommands(
         structMapService,
         getLiveTree: () => treeDataProvider.getRetainedTree(),
         refresh: () => treeDataProvider.refresh(),
+        onAgentPinAdded: (target, label) =>
+          pinDecorations?.handleAgentPinAdded(target, label),
       });
       context.subscriptions.push(opsProcessor);
       opsProcessor.start();

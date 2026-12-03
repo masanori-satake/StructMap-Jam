@@ -20,5 +20,6 @@
   "config.debounceMs": "Debounce delay for StructMap view updates in milliseconds.",
   "config.maxFileSizeMB": "Maximum file size in megabytes to process.",
   "config.maxArrayItems": "Maximum number of array items to display directly before chunking.",
-  "config.customMappings": "Custom glob pattern mappings to parser formats (e.g. { \"*_config.json\": \"json\", \"*.xlf\": \"xml\" })."
+  "config.customMappings": "Custom glob pattern mappings to parser formats (e.g. { \"*_config.json\": \"json\", \"*.xlf\": \"xml\" }).",
+  "config.pinHighlights": "Highlight pinned sections in the editor: a plum wash over the pinned node's line range, with the pin's details on hover."
 }
