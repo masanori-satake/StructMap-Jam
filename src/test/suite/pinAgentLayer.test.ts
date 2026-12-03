@@ -261,6 +261,34 @@ suite('Agent layer: OpsProcessor against a temp workspace', () => {
     assert.strictEqual(refreshed, true);
   });
 
+  test('an ops file with a UTF-8 BOM is parsed and applied', async () => {
+    // An agent writing the op file with Windows PowerShell's
+    // `Set-Content -Encoding UTF8` produces a leading BOM; the op
+    // must still be understood and applied.
+    writeOp(
+      '001-bom-add.json',
+      '\uFEFF' +
+        JSON.stringify({
+          op: 'pin.add',
+          file: 'data.json',
+          path: ['data.json', 'c'],
+          occurrence: 0,
+          note: 'BOM 付きで書かれた操作',
+        })
+    );
+    const records = await processor.processOpsInFolder(dir);
+    assert.strictEqual(records.length, 1);
+    assert.strictEqual(records[0].result, 'applied');
+    assert.strictEqual(records[0].label, 'B');
+    const ledger = store.getLedger(document);
+    assert.ok(ledger);
+    const pinB = ledger.pins.find((pin) => pin.label === 'B');
+    assert.ok(pinB);
+    assert.strictEqual(pinB.owner, 'agent');
+    assert.strictEqual(pinB.note, 'BOM 付きで書かれた操作');
+    assert.deepStrictEqual(fs.readdirSync(opsDir()), []);
+  });
+
   test('an op for a missing target file fails without side effects', async () => {
     writeOp('001-add.json', {
       op: 'pin.add',

@@ -152,6 +152,31 @@ suite('Agent op parsing', () => {
     );
   });
 
+  test('accepts a leading BOM, as written by Windows PowerShell', () => {
+    // `Set-Content -Encoding UTF8` on Windows PowerShell prepends a
+    // U+FEFF byte order mark; the op must still parse.
+    const bom = '\uFEFF';
+    assert.deepStrictEqual(
+      parseAgentOp(
+        bom +
+          JSON.stringify({
+            op: 'pin.add',
+            file: 'docs/spec.md',
+            path: ['docs/spec.md', '設計'],
+            occurrence: 0
+          })
+      ),
+      {
+        op: 'pin.add',
+        file: 'docs/spec.md',
+        path: ['docs/spec.md', '設計'],
+        occurrence: 0
+      }
+    );
+    // A BOM does not rescue a malformed payload.
+    assert.strictEqual(parseAgentOp(bom + 'not json'), undefined);
+  });
+
   test('rejects unknown ops and malformed payloads', () => {
     // There is no op that removes another party's pin; an unknown
     // op name is never partially interpreted.

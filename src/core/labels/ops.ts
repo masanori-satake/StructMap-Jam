@@ -80,6 +80,17 @@ function isNonNegativeInteger(value: unknown): value is number {
 }
 
 /**
+ * Drops a leading U+FEFF byte order mark, if present. Ops files
+ * written by Windows tools — notably PowerShell's
+ * `Set-Content -Encoding UTF8`, which always emits a BOM — start
+ * with one, and JSON.parse rejects it. The mark carries no meaning
+ * for JSON, so it is removed before parsing.
+ */
+function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
+/**
  * Parses the text of an ops file into an AgentOp. Returns undefined
  * for anything that is not a well-formed op of the three supported
  * kinds, including unknown op names (an op the extension does not
@@ -88,7 +99,7 @@ function isNonNegativeInteger(value: unknown): value is number {
 export function parseAgentOp(text: string): AgentOp | undefined {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(stripBom(text));
   } catch {
     return undefined;
   }
