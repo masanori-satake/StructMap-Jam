@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.1] - 2026-12-03
+
+### 追加 (Added)
+- **The bundled skill can now be deployed or updated from the tree view's title menu.** Like WhatAbout-Jam, the StructMap view's title bar now carries **Update Bundled Skill**: it deploys the bundled `structmap-jam` skill when it is missing and updates it when a new bundled version ships — asking before overwriting only if you edited the deployed copy yourself. The first-run offer and the Command Palette commands are unchanged.
+- **ツリービューのタイトルメニューから同梱スキルを配置・更新できるようにしました。** WhatAbout-Jam と同様に、StructMap ビューのタイトルバーに **同梱スキルを更新** を置きました。未配置なら配置し、同梱スキルの新しい版があれば更新します（配置済みを自分で編集している場合のみ、上書き前に確認します）。初回起動時の確認プロンプトと、コマンドパレットのコマンドは従来どおりです。
+
 ## [2.0.0] - 2026-12-03
 
 ### 変更 (Changed)

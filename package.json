@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {
@@ -181,6 +181,11 @@
           "command": "structmap-solo.refresh",
           "when": "view == structmap-solo.view",
           "group": "navigation@7"
+        },
+        {
+          "command": "structmap-solo.updateSkills",
+          "when": "view == structmap-solo.view",
+          "group": "navigation@8"
         }
       ],
       "view/item/context": [
