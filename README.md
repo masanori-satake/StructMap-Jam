@@ -1,6 +1,6 @@
 # StructMap-Jam
 
-[![Version](https://img.shields.io/badge/version-v2.0.2-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v2.0.3-blue.svg)](package.json)
 [![Visual Studio Marketplace](https://vsmarketplacebadges.dev/version/masanori-satake.structmap-solo.svg?label=Marketplace&color=blue)](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo)
 [![Open VSX](https://img.shields.io/open-vsx/v/masanori-satake/structmap-solo?label=Open%20VSX)](https://open-vsx.org/extension/masanori-satake/structmap-solo)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/masanori-satake/StructMap-Jam)](https://github.com/masanori-satake/StructMap-Jam/releases)
@@ -114,7 +114,7 @@ For VSCodium, Gitpod, Eclipse Theia, or environments configured with Open VSX:
 #### Method 3: Install from VSIX Package File (Offline / Manual)
 
 1. Go to the [GitHub Releases](https://github.com/masanori-satake/StructMap-Jam/releases) page.
-2. Download the `.vsix` file (e.g., `structmap-solo-2.0.2.vsix`) under Assets.
+2. Download the `.vsix` file (e.g., `structmap-solo-2.0.3.vsix`) under Assets.
 3. In VS Code Extensions view (`Ctrl+Shift+X`), click the **"..." (Views and More Actions)** icon at the top right, select **Install from VSIX...**, and choose the downloaded file.
 
 ---
@@ -159,7 +159,7 @@ users []
 
 #### 4. Pins and the Agent Skill
 
-Right-click a node in the tree and choose **Add Pin** to mark it with a label (A, B, C…) and an optional note — for example, to tell your AI agent exactly which section to rework. Choose **Remove Pin** to take a pin off. A pin follows edits while its node survives; when the node disappears, the label is retired and never reused within the file. Pins are stored per file under `.structmap/labels/` in your workspace (the `.structmap/` folder is added to `.gitignore` automatically, on a best-effort basis), and a labelled snapshot of the tree is published under `.structmap/snapshot/` for the agent to read.
+Right-click a node in the tree and choose **Add Pin** to mark it with a label (A, B, C…) and an optional note — for example, to tell your AI agent exactly which section to rework. Choose **Remove Pin** to take a pin off. A pin follows edits while its node survives; when the node disappears, the label is retired and never reused within the file. Pins are stored per file under `.structmap/labels/` in your workspace (the `.structmap/` folder carries its own `.gitignore` that ignores everything inside it, so it stays out of git without your workspace's `.gitignore` ever being touched), and a labelled snapshot of the tree is published under `.structmap/snapshot/` for the agent to read.
 
 The bundled `structmap-jam` skill teaches the agent this shared board: the agent reads the snapshot, pins nodes of its own, and can declare your pins handled — but it can never delete them; removing a pin is always your call. On first run the extension offers to copy the skill into your personal skill folders (`~/.agents/skills/structmap-jam` and `~/.kiro/skills/structmap-jam`), where it works in every project. You can also run **Install Bundled Skill**, **Update Bundled Skill**, or **Remove Bundled Skill** from the Command Palette at any time.
 
@@ -214,7 +214,7 @@ Settings can be changed via VS Code Settings (`Ctrl+,` / `Cmd+,`).
 
 All parsing and rendering occur locally. The extension itself has no telemetry, uses no cloud service, and contains no AI — and it **never** transmits your input text or active document contents over any network. Only display settings (type mode, tree style, root display) are stored locally via `ExtensionContext.globalState`.
 
-Pin data, tree snapshots, and operation results are stored only in the `.structmap/` folder inside your workspace, and the bundled skill is copied only into your personal skill folders (`~/.agents/skills`, `~/.kiro/skills`) on this machine. The extension adds `.structmap/` to your workspace's `.gitignore` automatically, on a best-effort basis; if that write fails, add the line yourself so pin notes are not committed by accident. When you use the agent collaboration, the snapshot reaches your agent through these local files; what your agent itself sends over the network is governed by that agent's own settings and terms, not by this extension.
+Pin data, tree snapshots, and operation results are stored only in the `.structmap/` folder inside your workspace, and the bundled skill is copied only into your personal skill folders (`~/.agents/skills`, `~/.kiro/skills`) on this machine. The `.structmap/` folder carries its own `.gitignore` that ignores everything inside it, so pin notes are not committed by accident; your workspace's `.gitignore` is never modified. When you use the agent collaboration, the snapshot reaches your agent through these local files; what your agent itself sends over the network is governed by that agent's own settings and terms, not by this extension.
 
 ---
 
@@ -351,7 +351,7 @@ VSCodium や Gitpod、Eclipse Theia など Open VSX を利用する環境の場�
 
 ##### 手順 1: VSIX ファイルのダウンロード
 1. 本リポジトリの [GitHub Releases](https://github.com/masanori-satake/StructMap-Jam/releases) ページにアクセスします。
-2. 最新リリースの **Assets** セクションから、`.vsix` ファイル（例: `structmap-solo-2.0.2.vsix`）をダウンロードします。
+2. 最新リリースの **Assets** セクションから、`.vsix` ファイル（例: `structmap-solo-2.0.3.vsix`）をダウンロードします。
 
 ##### 手順 2: VS Code へのインストール
 1. VS Code の拡張機能ビュー（`Ctrl+Shift+X` / `Cmd+Shift+X`）を開きます。
@@ -402,7 +402,7 @@ users []
 
 #### 4. ピンとエージェントスキル
 
-ツリーのノードを右クリックして **ピンを付ける** を選ぶと、ラベル（A、B、C…）と任意のメモ付きでそのノードを指せます。たとえば「この節を直してほしい」とエージェントに正確に伝えるための印です。外すときは **ピンを外す** を選びます。ピンはノードが残る限り編集に追従し、ノードが消えるとラベルは退役してファイル内では再利用されません。ピンのデータはワークスペース内の `.structmap/labels/` にファイルごとに保存され（`.structmap/` フォルダは `.gitignore` へ自動で追加されます。ベストエフォートのため、失敗した場合は手動で追加してください）、エージェントが読むためのラベル付きスナップショットが `.structmap/snapshot/` に出力されます。
+ツリーのノードを右クリックして **ピンを付ける** を選ぶと、ラベル（A、B、C…）と任意のメモ付きでそのノードを指せます。たとえば「この節を直してほしい」とエージェントに正確に伝えるための印です。外すときは **ピンを外す** を選びます。ピンはノードが残る限り編集に追従し、ノードが消えるとラベルは退役してファイル内では再利用されません。ピンのデータはワークスペース内の `.structmap/labels/` にファイルごとに保存され（`.structmap/` フォルダの中には、中身をすべて無視する `.gitignore` が置かれるため、ワークスペースの `.gitignore` を書き換えることなく Git の対象外になります）、エージェントが読むためのラベル付きスナップショットが `.structmap/snapshot/` に出力されます。
 
 同梱スキル `structmap-jam` は、この共有ボードの使い方をエージェントに教えるものです。エージェントはスナップショットを読み、自分のピンを付け、あなたのピンへ「対応済み」を申告できますが、あなたのピンを削除することはできません。ピンを外すのは常にあなたの判断です。初回起動時に、スキルを個人のスキル置き場（`~/.agents/skills/structmap-jam` と `~/.kiro/skills/structmap-jam`）へコピーするか確認します。コマンドパレットから **同梱スキルをインストール**、**同梱スキルを更新**、**同梱スキルを削除** をいつでも実行できます。
 
@@ -457,7 +457,7 @@ users []
 
 すべての解析・描画処理はローカルで完結します。テレメトリ（利用状況送信）やクラウドサービスは使用しておらず、拡張機能自体に AI 機能も組み込まれていません。拡張機能が、入力テキストや編集中のドキュメントをネットワーク経由で送信することは**絶対にありません**。表示設定（型表示・ツリースタイル・ルート表示）のみが VS Code の `ExtensionContext.globalState` を通じてローカル環境に保存されます。
 
-ピンのデータ、ツリーのスナップショット、操作結果はワークスペース内の `.structmap/` フォルダにのみ保存され、同梱スキルはこのマシンの個人のスキル置き場（`~/.agents/skills`、`~/.kiro/skills`）にのみコピーされます。`.structmap/` はワークスペースの `.gitignore` へ自動で追加されますが、これはベストエフォートです。書き込みに失敗した場合は、メモを含むピン情報が誤って Git に入らないよう、`.gitignore` に `.structmap/` を手動で追加してください。エージェントとの連携を使う場合、スナップショットはこれらのローカルファイル経由でエージェントに渡ります。その先でエージェント自身が何を送信するかは、本拡張機能ではなく、利用するエージェントの設定と仕様に依存します。
+ピンのデータ、ツリーのスナップショット、操作結果はワークスペース内の `.structmap/` フォルダにのみ保存され、同梱スキルはこのマシンの個人のスキル置き場（`~/.agents/skills`、`~/.kiro/skills`）にのみコピーされます。`.structmap/` フォルダの中には、中身をすべて無視する `.gitignore` が置かれるため、メモを含むピン情報が誤って Git に入ることはなく、ワークスペースの `.gitignore` が書き換えられることもありません。エージェントとの連携を使う場合、スナップショットはこれらのローカルファイル経由でエージェントに渡ります。その先でエージェント自身が何を送信するかは、本拡張機能ではなく、利用するエージェントの設定と仕様に依存します。
 
 ---
 

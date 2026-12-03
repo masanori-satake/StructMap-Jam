@@ -6,10 +6,11 @@ import * as vscode from 'vscode';
 import { StructMapService, StructNode } from '../../core';
 import { LabelPin } from '../../core/labels';
 import {
-  gitignoreContentWithStructMap,
+  ensureStructMapGitignore,
   LedgerStore,
   LedgerTarget,
   ledgerFileNameFor,
+  STRUCTMAP_GITIGNORE,
 } from '../../vscode/labels/LedgerStore';
 import { registerPinCommands } from '../../vscode/labels/pinCommands';
 import {
@@ -86,21 +87,31 @@ suite('Pin layer: ledger file naming and .gitignore', () => {
     assert.ok(ledgerFileNameFor('docs/spec.md').endsWith('-spec.md.json'));
   });
 
-  test('gitignoreContentWithStructMap creates, appends, and detects the entry', () => {
-    assert.strictEqual(gitignoreContentWithStructMap(undefined), '.structmap/\n');
-    assert.strictEqual(
-      gitignoreContentWithStructMap('node_modules\n'),
-      'node_modules\n.structmap/\n'
-    );
-    assert.strictEqual(
-      gitignoreContentWithStructMap('node_modules'),
-      'node_modules\n.structmap/\n'
-    );
-    assert.strictEqual(
-      gitignoreContentWithStructMap('node_modules\n.structmap/\n'),
-      undefined
-    );
-    assert.strictEqual(gitignoreContentWithStructMap('.structmap\n'), undefined);
+  test('ensureStructMapGitignore drops a self-ignoring .gitignore into the folder', () => {
+    const dir = makeTempDir();
+    try {
+      ensureStructMapGitignore(dir);
+      const written = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8');
+      assert.strictEqual(written, STRUCTMAP_GITIGNORE);
+      assert.ok(written.split(/\r?\n/).includes('*'));
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+
+  test('ensureStructMapGitignore never overwrites an existing .gitignore', () => {
+    const dir = makeTempDir();
+    try {
+      const own = '# my own rules\n';
+      fs.writeFileSync(path.join(dir, '.gitignore'), own, 'utf8');
+      ensureStructMapGitignore(dir);
+      assert.strictEqual(
+        fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'),
+        own
+      );
+    } finally {
+      removeTempDir(dir);
+    }
   });
 });
 
@@ -132,7 +143,7 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     return JSON.parse(fs.readFileSync(path.join(labelsDir, files[0]), 'utf8'));
   }
 
-  test('addPin writes the ledger under .structmap/labels and hides it via .gitignore', () => {
+  test('addPin writes the ledger under .structmap/labels and hides the folder via its own .gitignore', () => {
     const pin = store.addPin(document, ['a'], 0, 'human', 'json');
     assert.ok(pin);
     assert.strictEqual(pin.label, 'A');
@@ -147,8 +158,60 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     assert.strictEqual(onDisk.pins.length, 1);
     assert.strictEqual(onDisk.pins[0].label, 'A');
 
-    const gitignore = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8');
-    assert.ok(gitignore.split(/\r?\n/).includes('.structmap/'));
+    const inner = fs.readFileSync(
+      path.join(dir, '.structmap', '.gitignore'),
+      'utf8'
+    );
+    assert.ok(inner.split(/\r?\n/).includes('*'));
+    assert.ok(!fs.existsSync(path.join(dir, '.gitignore')));
+  });
+
+  test('addPin leaves an existing workspace .gitignore untouched', () => {
+    const own = 'node_modules\n*.log\n';
+    fs.writeFileSync(path.join(dir, '.gitignore'), own, 'utf8');
+    const pin = store.addPin(document, ['a'], 0, 'human', 'json');
+    assert.ok(pin);
+    assert.strictEqual(
+      fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'),
+      own
+    );
+  });
+
+  test('an existing ledger folder without an inner .gitignore gains one on access', () => {
+    // Simulate a folder created by 2.0.0–2.0.2: a ledger exists,
+    // the workspace .gitignore carries the line those versions
+    // appended, and .structmap/ has no .gitignore of its own.
+    const pin = store.addPin(document, ['a'], 0, 'human', 'json');
+    assert.ok(pin);
+    fs.rmSync(path.join(dir, '.structmap', '.gitignore'), { force: true });
+    const legacyRoot = '.structmap/\n';
+    fs.writeFileSync(path.join(dir, '.gitignore'), legacyRoot, 'utf8');
+
+    // A fresh store (empty cache) reading the existing ledger
+    // backfills the inner .gitignore, and leaves the workspace
+    // .gitignore — including the line appended by the old
+    // versions — exactly as it was.
+    const reopened = new LedgerStore(resolverFor(dir));
+    try {
+      const result = service.build(filePath, content);
+      assert.ok('tree' in result);
+      if (!('tree' in result)) {
+        return;
+      }
+      const byNode = reopened.getNodePins(document, result.tree.root);
+      assert.ok(byNode);
+      const inner = fs.readFileSync(
+        path.join(dir, '.structmap', '.gitignore'),
+        'utf8'
+      );
+      assert.ok(inner.split(/\r?\n/).includes('*'));
+      assert.strictEqual(
+        fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'),
+        legacyRoot
+      );
+    } finally {
+      reopened.dispose();
+    }
   });
 
   test('getNodePins maps pins onto the parsed tree nodes', () => {
