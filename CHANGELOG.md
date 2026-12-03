@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.3] - 2026-12-03
+
+### 変更 (Changed)
+- **The `.structmap/` folder now hides itself from git.** The extension used to append a `.structmap/` line to your workspace's `.gitignore` — editing a file that belongs to you, on a best-effort basis that could fail unnoticed. Like WhatAbout-Jam, the folder now carries its own `.gitignore` — placed when the folder is created, and added automatically on first access to folders created by 2.0.0–2.0.2, which do not have one yet — that ignores everything inside it, so pin ledgers, snapshots, and operation results stay out of git status without your `.gitignore` ever being touched. A `.gitignore` you placed inside `.structmap/` yourself is never overwritten; delete it if you would rather track the folder's contents. Lines that earlier versions appended to a workspace `.gitignore` are left as they are — they are harmless, and removing them is your call.
+- **`.structmap/` フォルダが、自ら Git の対象外になるようにしました。** 従来はワークスペースの `.gitignore` へ `.structmap/` の行を追記していましたが、これは利用者のファイルを書き換える形であり、書き込みに失敗しても気づけないものでした。WhatAbout-Jam と同様に、フォルダの作成時に中身をすべて無視する `.gitignore` を `.structmap/` の中へ置く方式に切り替え、2.0.0〜2.0.2 で作成済みのフォルダにも、次にアクセスした時点で自動で補います。ワークスペースの `.gitignore` には一切触れません。`.structmap/` の中にご自身で置いた `.gitignore` は上書きしません。フォルダの中身を Git で管理したい場合は、そのファイルを削除してください。旧版がワークスペースの `.gitignore` へ追記した行は、そのまま残しています。害はなく、取り除くかどうかはご自身の判断にお任せします。
+
 ## [2.0.2] - 2026-12-03
 
 ### 修正 (Fixed)

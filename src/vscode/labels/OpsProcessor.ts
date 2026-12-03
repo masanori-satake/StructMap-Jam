@@ -11,7 +11,11 @@ import {
   parseAgentOp,
 } from '../../core/labels';
 import { clampMaxArrayItems, clampMaxFileSizeMB } from '../../utils/configClamp';
-import { LedgerStore, LedgerTarget } from './LedgerStore';
+import {
+  ensureStructMapGitignore,
+  LedgerStore,
+  LedgerTarget,
+} from './LedgerStore';
 
 /**
  * Dependencies of the ops processor, wired in extension activation.
@@ -180,6 +184,7 @@ export class OpsProcessor implements vscode.Disposable {
     try {
       const dir = path.join(folderFsPath, '.structmap');
       fs.mkdirSync(dir, { recursive: true });
+      ensureStructMapGitignore(dir);
       fs.appendFileSync(
         path.join(dir, OPS_RESULT_FILE),
         JSON.stringify(record) + '\n',

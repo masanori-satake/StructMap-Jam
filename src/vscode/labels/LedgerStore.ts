@@ -94,46 +94,29 @@ export function snapshotFileNameFor(relativePath: string): string {
 }
 
 /**
- * Computes the .gitignore content that hides the .structmap folder,
- * or undefined when the entry is already present (no change needed).
- * A missing .gitignore is treated as empty so one can be created.
+ * Content of the `.gitignore` placed inside the `.structmap`
+ * folder itself: it ignores everything in the folder, so the
+ * extension's working files stay out of the workspace's git
+ * status without ever editing the workspace's own `.gitignore`.
+ * The wording mirrors WhatAbout-Jam's `.jam/.gitignore`.
  */
-export function gitignoreContentWithStructMap(
-  existing: string | undefined
-): string | undefined {
-  const entry = '.structmap/';
-  if (existing === undefined) {
-    return entry + '\n';
-  }
-  const hasEntry = existing
-    .split(/\r?\n/)
-    .some((line) => line.trim() === '.structmap/' || line.trim() === '.structmap');
-  if (hasEntry) {
-    return undefined;
-  }
-  const separator = existing.length === 0 || existing.endsWith('\n') ? '' : '\n';
-  return existing + separator + entry + '\n';
-}
+export const STRUCTMAP_GITIGNORE =
+  '# StructMap-Jam working files. Delete this file if you want to track your pins in git.\n*\n';
 
 /**
- * Best-effort: makes sure the workspace's .gitignore hides the
- * `.structmap/` folder. Never throws; hiding the folder must not
- * fail the operation that needed the folder in the first place.
+ * Best-effort: drops a `.gitignore` inside the `.structmap`
+ * folder that ignores everything there. Written once; a file
+ * already present (the user's own version) is never overwritten.
+ * Never throws; hiding the folder must not fail the operation
+ * that needed the folder in the first place.
  */
-export function ensureStructMapGitignore(folderFsPath: string): void {
-  const gitignorePath = path.join(folderFsPath, '.gitignore');
-  let existing: string | undefined;
+export function ensureStructMapGitignore(structmapDirFsPath: string): void {
+  const gitignorePath = path.join(structmapDirFsPath, '.gitignore');
   try {
-    existing = fs.readFileSync(gitignorePath, 'utf8');
-  } catch {
-    existing = undefined;
-  }
-  const updated = gitignoreContentWithStructMap(existing);
-  if (updated === undefined) {
-    return;
-  }
-  try {
-    fs.writeFileSync(gitignorePath, updated, 'utf8');
+    if (fs.existsSync(gitignorePath)) {
+      return;
+    }
+    fs.writeFileSync(gitignorePath, STRUCTMAP_GITIGNORE, 'utf8');
   } catch {
     // Best-effort only.
   }
@@ -262,6 +245,16 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     if (!fs.existsSync(filePath)) {
       state = { status: 'absent' };
     } else {
+      // A ledger file exists, so the `.structmap` folder does
+      // too. Folders created by 2.0.0–2.0.2 predate the folder's
+      // own `.gitignore` (they were hidden through a line in the
+      // workspace's `.gitignore` instead): backfill it here, on
+      // access, so an existing folder gains the self-ignoring
+      // file. The folder belongs to the extension, so writing
+      // inside it is not editing the user's files; the
+      // workspace's `.gitignore` is never touched, and the
+      // ensure writes only when the inner file is missing.
+      this.ensureGitignore(target);
       state = this.readLedgerFile(filePath, target);
     }
     this.cache.set(filePath, state);
@@ -299,13 +292,15 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   private saveLedger(target: LedgerTarget, ledger: LabelLedger): void {
     const filePath = this.ledgerFilePath(target);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    this.ensureGitignore(target.folder.uri.fsPath);
+    this.ensureGitignore(target);
     fs.writeFileSync(filePath, serializeLedger(ledger), 'utf8');
     this.cache.set(filePath, { status: 'loaded', ledger });
   }
 
-  private ensureGitignore(folderFsPath: string): void {
-    ensureStructMapGitignore(folderFsPath);
+  private ensureGitignore(target: LedgerTarget): void {
+    ensureStructMapGitignore(
+      path.join(target.folder.uri.fsPath, '.structmap')
+    );
   }
 
   /**
@@ -558,7 +553,7 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     }
     try {
       fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      this.ensureGitignore(target.folder.uri.fsPath);
+      this.ensureGitignore(target);
       fs.writeFileSync(filePath, content, 'utf8');
       this.snapshotCache.set(filePath, substantive);
     } catch {
