@@ -136,6 +136,211 @@ export function resolvePins(ledger: LabelLedger, root: StructNode): Map<string, 
 }
 
 /**
+ * Outcome of a lenient pin resolution (see resolvePinTargetLenient).
+ */
+export interface LenientPinResolution {
+  /** The node the pin points at. */
+  node: StructNode;
+  /**
+   * True when the node was found through the re-parenting fallback
+   * rather than at the pin's exact anchor: the pin's stored anchor
+   * is stale and should be rewritten to pathTail/occurrence.
+   */
+  reanchored: boolean;
+  /** The node's current anchor tail (its path without the file element). */
+  pathTail: string[];
+  /** The node's occurrence among pinnable nodes sharing its current tail. */
+  occurrence: number;
+}
+
+/** A pinnable node together with its current anchor. */
+interface AnchorEntry {
+  node: StructNode;
+  pathTail: string[];
+  occurrence: number;
+}
+
+/**
+ * Lists every pinnable node with its current anchor, in parse order.
+ * Occurrences are counted per anchor tail, exactly as the exact
+ * resolution counts them.
+ */
+function collectAnchorEntries(root: StructNode): AnchorEntry[] {
+  const entries: AnchorEntry[] = [];
+  const occurrences = new Map<string, number>();
+  for (const node of collectPinnableNodes(root)) {
+    const pathTail = anchorTail(node.path);
+    const key = JSON.stringify(pathTail);
+    const occurrence = occurrences.get(key) ?? 0;
+    occurrences.set(key, occurrence + 1);
+    entries.push({ node, pathTail, occurrence });
+  }
+  return entries;
+}
+
+/** Whether `shorter` is a suffix of `longer` (segment-wise). */
+function isSuffixOf(shorter: string[], longer: string[]): boolean {
+  if (shorter.length > longer.length) {
+    return false;
+  }
+  const offset = longer.length - shorter.length;
+  for (let i = 0; i < shorter.length; i++) {
+    if (shorter[i] !== longer[offset + i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Resolves a pin's target, tolerating re-parenting: when a heading
+ * above the pinned node is deleted (or a new one is inserted above
+ * it), the node itself survives but its path gains or loses the
+ * ancestor segments, so the exact anchor no longer matches even
+ * though the pinned item is still there. Deleting one heading must
+ * retire only that heading's own pin, so resolution falls back to a
+ * suffix match: a pinnable node whose anchor tail is a suffix of
+ * the pin's tail (ancestors dropped) or has the pin's tail as a
+ * suffix (ancestors added). The fallback is deliberately strict:
+ * the closest candidates (fewest segments added or dropped) must
+ * all share one single anchor tail, and the pin's occurrence must
+ * exist within that group — anything ambiguous stays unresolvable
+ * rather than attaching the pin to a possibly wrong node. A rename
+ * of the pinned node itself has no suffix relation and stays
+ * unresolvable, as before.
+ */
+export function resolvePinTargetLenient(
+  root: StructNode,
+  pin: LabelPin
+): LenientPinResolution | undefined {
+  const tail = anchorTail(pin.path);
+  if (tail.length === 0) {
+    // A file-only anchor names no pinnable node (the root is not a
+    // pin target); never let the suffix fallback attach it to an
+    // arbitrary top-level node.
+    return undefined;
+  }
+  const entries = collectAnchorEntries(root);
+  for (const entry of entries) {
+    if (entry.occurrence === pin.occurrence && sameSegments(entry.pathTail, tail)) {
+      return {
+        node: entry.node,
+        reanchored: false,
+        pathTail: entry.pathTail,
+        occurrence: entry.occurrence
+      };
+    }
+  }
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let best: AnchorEntry[] = [];
+  for (const entry of entries) {
+    const candidate = entry.pathTail;
+    if (candidate.length === tail.length) {
+      continue;
+    }
+    const related =
+      candidate.length < tail.length
+        ? isSuffixOf(candidate, tail)
+        : isSuffixOf(tail, candidate);
+    if (!related) {
+      continue;
+    }
+    const distance = Math.abs(candidate.length - tail.length);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = [entry];
+    } else if (distance === bestDistance) {
+      best.push(entry);
+    }
+  }
+  if (best.length === 0) {
+    return undefined;
+  }
+  const distinctTails = new Set(best.map((entry) => JSON.stringify(entry.pathTail)));
+  if (distinctTails.size !== 1) {
+    return undefined;
+  }
+  const target = best.find((entry) => entry.occurrence === pin.occurrence);
+  if (!target) {
+    return undefined;
+  }
+  return {
+    node: target.node,
+    reanchored: true,
+    pathTail: target.pathTail,
+    occurrence: target.occurrence
+  };
+}
+
+/**
+ * Resolves every active pin leniently (see resolvePinTargetLenient).
+ * Returns a map from label to the resolution; pins that resolve
+ * neither exactly nor through the re-parenting fallback are absent.
+ * When two pins claim the same node — possible after a re-parenting,
+ * where a followed pin lands on a node another pin anchors exactly —
+ * the exact anchor wins and the followed claim is dropped, so a node
+ * never carries two pins in the result.
+ */
+export function resolvePinsLenient(
+  ledger: LabelLedger,
+  root: StructNode
+): Map<string, LenientPinResolution> {
+  const resolved = new Map<string, LenientPinResolution>();
+  const claimedBy = new Map<StructNode, string>();
+  const claimedExactly = new Set<StructNode>();
+  for (const pin of ledger.pins) {
+    const resolution = resolvePinTargetLenient(root, pin);
+    if (!resolution) {
+      continue;
+    }
+    const holder = claimedBy.get(resolution.node);
+    if (holder !== undefined) {
+      if (!resolution.reanchored && !claimedExactly.has(resolution.node)) {
+        resolved.delete(holder);
+        claimedBy.set(resolution.node, pin.label);
+        claimedExactly.add(resolution.node);
+        resolved.set(pin.label, resolution);
+      }
+      continue;
+    }
+    claimedBy.set(resolution.node, pin.label);
+    if (!resolution.reanchored) {
+      claimedExactly.add(resolution.node);
+    }
+    resolved.set(pin.label, resolution);
+  }
+  return resolved;
+}
+
+/**
+ * Pins that resolve neither exactly nor through the re-parenting
+ * fallback. These — and only these — are retirement candidates:
+ * a pin whose node was merely re-parented still resolves leniently
+ * and must not retire.
+ */
+export function findUnresolvablePinsLenient(ledger: LabelLedger, root: StructNode): LabelPin[] {
+  const resolved = resolvePinsLenient(ledger, root);
+  return ledger.pins.filter((pin) => !resolved.has(pin.label));
+}
+
+/**
+ * Retires every pin that is unresolvable even leniently, moving
+ * each into the ledger's retired records. Returns the pins that
+ * were retired.
+ */
+export function retireUnresolvablePinsLenient(
+  ledger: LabelLedger,
+  root: StructNode,
+  now: Date = new Date()
+): LabelPin[] {
+  const unresolvable = findUnresolvablePinsLenient(ledger, root);
+  for (const pin of unresolvable) {
+    retirePin(ledger, pin.label, now);
+  }
+  return unresolvable;
+}
+
+/**
  * Pins whose anchors cannot be resolved against the given tree.
  * These are the retirement candidates.
  */

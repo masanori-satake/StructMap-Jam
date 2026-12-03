@@ -15,8 +15,10 @@ export interface PinDecorationSource {
   /**
    * Resolves the pins of the document's ledger against a freshly
    * parsed tree root, keyed by node. Returns undefined when the pin
-   * layer does not apply to the document. Implementations may retire
-   * pins whose anchors no longer resolve.
+   * layer does not apply to the document. Implementations must not
+   * retire pins here: an anchor that does not resolve while the
+   * user is editing may be transient, so retirement is decided
+   * separately, at save time.
    */
   getNodePins(
     document: vscode.TextDocument,
@@ -520,6 +522,39 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
   }
 
   /**
+   * Parses a document with the same settings the tree build uses.
+   * Shared by getChildren and buildTreeForDocument so every parse
+   * of the same document agrees on the tree shape.
+   */
+  private buildParseResult(document: vscode.TextDocument) {
+    const config = vscode.workspace?.getConfiguration
+      ? vscode.workspace.getConfiguration('structMap', document.uri)
+      : undefined;
+    const maxFileSizeMB = clampMaxFileSizeMB(config ? config.get<number>('maxFileSizeMB', 5) : 5);
+    const maxArrayItems = clampMaxArrayItems(config ? config.get<number>('maxArrayItems', 50) : 50);
+    const customMappings = config ? config.get<Record<string, string>>('customMappings') : undefined;
+    return this.structMapService.build(
+      document.fileName,
+      document.getText(),
+      maxFileSizeMB,
+      maxArrayItems,
+      customMappings
+    );
+  }
+
+  /**
+   * Builds the tree for an arbitrary document (not necessarily the
+   * tree's current target), or undefined when the document does not
+   * parse. Used by the save-time pin retirement, which must judge
+   * anchors against exactly the content that was saved, even for a
+   * document the tree is not currently showing.
+   */
+  public buildTreeForDocument(document: vscode.TextDocument): StructTree | undefined {
+    const result = this.buildParseResult(document);
+    return isParseSuccess(result) ? result.tree : undefined;
+  }
+
+  /**
    * Returns the TreeItem representation for an element.
    */
   public getTreeItem(element: StructTreeItem): vscode.TreeItem {
@@ -551,23 +586,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         ];
       }
 
-      const fileName = targetDocument.fileName;
-      const content = targetDocument.getText();
-
-      const config = vscode.workspace?.getConfiguration
-        ? vscode.workspace.getConfiguration('structMap', targetDocument.uri)
-        : undefined;
-      const maxFileSizeMB = clampMaxFileSizeMB(config ? config.get<number>('maxFileSizeMB', 5) : 5);
-      const maxArrayItems = clampMaxArrayItems(config ? config.get<number>('maxArrayItems', 50) : 50);
-      const customMappings = config ? config.get<Record<string, string>>('customMappings') : undefined;
-
-      const parseResult = this.structMapService.build(
-        fileName,
-        content,
-        maxFileSizeMB,
-        maxArrayItems,
-        customMappings
-      );
+      const parseResult = this.buildParseResult(targetDocument);
 
       if (isParseError(parseResult)) {
         this.lastTree = undefined;

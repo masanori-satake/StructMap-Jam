@@ -350,6 +350,18 @@ export function registerCommands(
       });
       context.subscriptions.push(opsProcessor);
       opsProcessor.start();
+      // Pin retirement is decided when a document is saved, against
+      // a tree parsed from exactly the saved content — never while
+      // the user is still editing, where a missing anchor may be a
+      // transient state that an undo is about to reverse.
+      context.subscriptions.push(
+        vscode.workspace.onDidSaveTextDocument((document) => {
+          const tree = treeDataProvider.buildTreeForDocument(document);
+          if (tree) {
+            pinStore.retireUnresolvablePinsOnSave(document, tree.root);
+          }
+        })
+      );
     }
     // Bundled skill: the install/update/remove commands, plus the
     // first-run offer and silent refresh of the deployment. This is

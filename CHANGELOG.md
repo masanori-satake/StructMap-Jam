@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.8] - 2026-12-04
+
+### 修正 (Fixed)
+- **Deleting a heading no longer retires the pins on the items under it, and pins are no longer retired while you are still editing.** A pin's anchor is the full path of its node, so deleting a heading re-parented everything below it: their paths changed, their anchors stopped resolving, and every pin under the deleted heading was retired at once. Pins now follow their node across such re-parenting — when a heading above a pinned node is deleted, or a new one is inserted above it, the pin moves with the node to its new anchor. The follow is accepted only when it is unambiguous; renaming the pinned node itself still loses its pin. Retirement itself also moved: it used to happen on every re-parse while editing, which made it irreversible by the time you pressed Undo — the text came back, the pins did not. Pins are now retired only when the document is saved with their target still gone, so an edit undone before saving retires nothing, and Undo restores the pins together with the text. One existing test that fixed the old retire-on-resolution behaviour was updated to the new save-time rule, and regression tests cover the re-parenting follow, the Undo restore, and save-time retirement.
+- **見出しを消しても配下の項目のピンが巻き込まれて退役しなくなり、編集中にピンを退役させることもやめました。** ピンのアンカーはノードのフルパスであるため、見出しを1つ消すと配下の項目が繰り上がってパスが変わり、アンカーが解決できなくなって、配下のピンが一斉に退役していました。今後は、ピンしたノードの上位の見出しが消えたり、新しい見出しが上に挿入されたりしても、ピンはノードに追随して新しいアンカーへ移ります。追随は、行き先が曖昧でない場合に限ります。ノード自体を改名した場合は、従来どおりピンは外れます。退役のタイミングも見直しました。従来は編集中の再パースのたびに退役していたため、Undo を押したときには退役が台帳へ保存済みで、本文は戻ってもピンは戻りませんでした。今後は、対象が消えたまま文書が保存されたときにだけ退役します。保存前に Undo すれば何も退役せず、ピンは本文と一緒に復活します。旧来の「解決時に退役する」動作を固定していた既存テスト1件は、保存時に退役する新しい仕様に合わせて更新し、再親子化への追随・Undo での復活・保存時退役を検証する回帰テストを追加しました。
+
 ## [2.0.7] - 2026-12-04
 
 ### 修正 (Fixed)

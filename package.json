@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {

@@ -242,7 +242,10 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     assert.strictEqual(store.removePin(document, 'A'), false);
   });
 
-  test('unresolvable pins retire on resolution and their labels are not reissued', () => {
+  test('unresolvable pins retire on save (not on resolution) and their labels are not reissued', () => {
+    // 仕様変更 (2.0.8): 退役は編集中の解決時ではなく保存時に決める。
+    // 編集中のアンカー消失は Undo で戻り得る一時状態であり、その間に
+    // 退役させると Undo してもピンが復活しなかった。
     store.addPin(document, ['a'], 0, 'human', 'json');
     store.addPin(document, ['missing'], 0, 'human', 'json');
 
@@ -251,11 +254,25 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     if (!('tree' in result)) {
       return;
     }
+    // 解決時: 未解決のピンはどのノードにも付かないが、台帳には残る。
     const byNode = store.getNodePins(document, result.tree.root);
     assert.ok(byNode);
     assert.strictEqual(byNode.size, 1);
+    let ledger = store.getLedger(document);
+    assert.ok(ledger);
+    assert.deepStrictEqual(
+      ledger.pins.map((p) => p.label),
+      ['A', 'B']
+    );
+    assert.deepStrictEqual(ledger.retired, []);
 
-    const ledger = store.getLedger(document);
+    // 保存時: 本当に消えたピンのみが退役する。
+    const retired = store.retireUnresolvablePinsOnSave(document, result.tree.root);
+    assert.deepStrictEqual(
+      retired.map((p) => p.label),
+      ['B']
+    );
+    ledger = store.getLedger(document);
     assert.ok(ledger);
     assert.deepStrictEqual(
       ledger.pins.map((p) => p.label),
@@ -277,6 +294,103 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     );
     assert.strictEqual(store.addPin(outside, ['a'], 0, 'human', 'json'), undefined);
     assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
+  });
+});
+
+suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
+  const service = new StructMapService();
+  const original = ['# P', '', '## X', '', '## Y', '', '# Q', ''].join('\n');
+  const parentDeleted = ['## X', '', '## Y', '', '# Q', ''].join('\n');
+  let dir: string;
+  let filePath: string;
+  let document: vscode.TextDocument;
+  let store: LedgerStore;
+
+  setup(() => {
+    dir = makeTempDir();
+    filePath = path.join(dir, 'doc.md');
+    fs.writeFileSync(filePath, original, 'utf8');
+    document = createFileDocument(filePath, original);
+    store = new LedgerStore(resolverFor(dir));
+    // A=P, B=X (P 配下), C=Y (P 配下), D=Q
+    store.addPin(document, ['P'], 0, 'human', 'markdown');
+    store.addPin(document, ['P', 'X'], 0, 'human', 'markdown');
+    store.addPin(document, ['P', 'Y'], 0, 'human', 'markdown');
+    store.addPin(document, ['Q'], 0, 'human', 'markdown');
+  });
+
+  teardown(() => {
+    store.dispose();
+    removeTempDir(dir);
+  });
+
+  function rootOf(text: string): StructNode {
+    const result = service.build(filePath, text);
+    assert.ok('tree' in result);
+    if (!('tree' in result)) {
+      throw new Error('parse failed');
+    }
+    return result.tree.root;
+  }
+
+  test('deleting a parent heading retires nothing while editing; child pins follow to their promoted nodes', () => {
+    const byNode = store.getNodePins(document, rootOf(parentDeleted));
+    assert.ok(byNode);
+    // P のピンだけが付かず、X・Y・Q のピンは残る。
+    assert.strictEqual(byNode.size, 3);
+    const labels = [...byNode.values()].map((pin) => pin.label).sort();
+    assert.deepStrictEqual(labels, ['B', 'C', 'D']);
+
+    // 台帳側でもピンは4つとも残り、X・Y のアンカーは繰り上がったパスへ
+    // 書き換わっている（ラベルの再利用ではなく同じピンの追随）。
+    const ledger = store.getLedger(document);
+    assert.ok(ledger);
+    assert.strictEqual(ledger.pins.length, 4);
+    assert.deepStrictEqual(ledger.retired, []);
+    assert.deepStrictEqual(
+      ledger.pins.find((p) => p.label === 'B')?.path,
+      ['doc.md', 'X']
+    );
+    assert.deepStrictEqual(
+      ledger.pins.find((p) => p.label === 'C')?.path,
+      ['doc.md', 'Y']
+    );
+  });
+
+  test('undoing the deletion restores every pin, including the deleted heading\u2019s own', () => {
+    // 削除後の状態で一度解決し（ピンは消えていない）、その後 Undo で
+    // 原文に戻すと、全ピンが元のノードに再び付く。
+    store.getNodePins(document, rootOf(parentDeleted));
+    const byNode = store.getNodePins(document, rootOf(original));
+    assert.ok(byNode);
+    assert.strictEqual(byNode.size, 4);
+    const ledger = store.getLedger(document);
+    assert.ok(ledger);
+    assert.strictEqual(ledger.pins.length, 4);
+    assert.deepStrictEqual(ledger.retired, []);
+    assert.deepStrictEqual(
+      ledger.pins.find((p) => p.label === 'B')?.path,
+      ['doc.md', 'P', 'X']
+    );
+  });
+
+  test('saving with the parent heading gone retires only the parent\u2019s pin', () => {
+    const root = rootOf(parentDeleted);
+    const retired = store.retireUnresolvablePinsOnSave(document, root);
+    assert.deepStrictEqual(
+      retired.map((pin) => pin.label),
+      ['A']
+    );
+    const ledger = store.getLedger(document);
+    assert.ok(ledger);
+    assert.deepStrictEqual(
+      ledger.pins.map((p) => p.label),
+      ['B', 'C', 'D']
+    );
+    assert.deepStrictEqual(
+      ledger.retired.map((r) => r.label),
+      ['A']
+    );
   });
 });
 
