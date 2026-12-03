@@ -35,6 +35,8 @@
   "StructMap: Bundled skill updated to the latest version": "StructMap: 同梱スキルを最新版に更新しました",
   "Remove the bundled skill (structmap-jam) from your personal folders (~/.agents/skills and ~/.kiro/skills)?": "個人領域の同梱スキル（~/.agents/skills と ~/.kiro/skills の structmap-jam）を削除しますか？",
   "{0} deployed skill file(s) have been edited. Delete them anyway?": "編集済みのスキルファイルが {0} 件あります。それでも削除しますか？",
+  "StructMap: Could not determine where to place the pin. Refresh the tree and try again.": "StructMap: ピンを付ける位置を特定できませんでした。ツリーを更新してからもう一度お試しください。",
+  "StructMap: Pins are only available for files inside a workspace.": "StructMap: ピンはワークスペース内のファイルでのみ使えます。",
   "StructMap: Kept {0} edited file(s)": "StructMap: 編集済みの {0} 件は残しました",
   "StructMap: Bundled skill removed from your personal folders": "StructMap: 同梱スキルを個人領域から削除しました",
   "StructMap: No bundled skill to remove": "StructMap: 削除できる同梱スキルはありませんでした"

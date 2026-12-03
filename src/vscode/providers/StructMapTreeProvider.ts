@@ -32,6 +32,16 @@ export interface PinDecorationSource {
 }
 
 /**
+ * The anchor a pin attaches to: the node's path tail (its path
+ * without the file-name element) and its occurrence index among
+ * pinnable nodes sharing that tail, in parse order.
+ */
+export interface PinAnchor {
+  pathTail: string[];
+  occurrence: number;
+}
+
+/**
  * Whether two node paths identify the same anchor position: the
  * tails (everything after the file-name element) must be equal.
  */
@@ -128,6 +138,20 @@ export class StructTreeItem extends vscode.TreeItem {
   public readonly sourceFormat?: SourceFormat;
   /** The pin attached to this item's node, set via applyPin. */
   public pin?: LabelPin;
+  /**
+   * Pin anchor of this item's node, fixed when the item was built
+   * from its own parse generation. Pinning reads this instead of
+   * matching the node against the provider's retained tree, whose
+   * node objects a re-parse may have replaced.
+   */
+  public pinAnchor?: PinAnchor;
+  /**
+   * Anchor table of the parse generation this item belongs to.
+   * Child items created on expansion resolve their anchors from
+   * the parent item's table, so a whole displayed tree keeps
+   * working after the provider has moved on to a newer parse.
+   */
+  public pinAnchorMap?: WeakMap<StructNode, PinAnchor>;
 
   /**
    * Constructs a StructTreeItem for a StructNode.
@@ -252,6 +276,8 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
   private lastTree: StructTree | undefined;
   /** Pins resolved against lastTree, keyed by node. */
   private nodePins: Map<StructNode, LabelPin> | undefined;
+  /** Anchors of the most recently built tree, keyed by node. */
+  private pinAnchors: WeakMap<StructNode, PinAnchor> | undefined;
   /** The decoration source in use (injected or the default store). */
   private readonly pinSource: PinDecorationSource;
   /**
@@ -341,6 +367,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       this.lastDocument = undefined;
       this.lastTree = undefined;
       this.nodePins = undefined;
+      this.pinAnchors = undefined;
       return true;
     }
     return false;
@@ -373,7 +400,9 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
    * Computes the pin anchor for a node of the most recently built
    * tree: its path tail and its occurrence index among pinnable
    * nodes sharing that tail. Returns undefined when the node does
-   * not belong to the retained tree or is not pinnable.
+   * not belong to the retained tree or is not pinnable. The pin
+   * commands do not rely on this matching: items carry their own
+   * anchor, fixed at build time (see StructTreeItem.pinAnchor).
    */
   public computePinAnchor(
     node: StructNode
@@ -395,6 +424,26 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
   }
 
   /**
+   * Builds the anchor table for a freshly parsed tree: every
+   * pinnable node's path tail and occurrence, counted in the same
+   * pre-order sequence the ledger resolution uses.
+   */
+  private static buildPinAnchorMap(
+    root: StructNode
+  ): WeakMap<StructNode, PinAnchor> {
+    const anchors = new WeakMap<StructNode, PinAnchor>();
+    const occurrences = new Map<string, number>();
+    for (const node of collectPinnableNodes(root)) {
+      const pathTail = node.path.slice(1);
+      const key = JSON.stringify(pathTail);
+      const occurrence = occurrences.get(key) ?? 0;
+      occurrences.set(key, occurrence + 1);
+      anchors.set(node, { pathTail, occurrence });
+    }
+    return anchors;
+  }
+
+  /**
    * Builds a tree item for a node, applying the pin decoration when
    * the node carries a pin in the current tree. Root and range
    * nodes, which cannot be pinned, get a distinct context value so
@@ -407,6 +456,17 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     sourceFormat: SourceFormat | undefined
   ): StructTreeItem {
     const item = new StructTreeItem(node, viewState, parent, sourceFormat);
+    // Fix the item's anchor now, from the item's own parse
+    // generation: root items use the table of the tree just built,
+    // child items the table their parent item carries. Pinning
+    // later reads the item's anchor and never has to match the
+    // node against the provider's retained tree, which a re-parse
+    // may have replaced with fresh node objects.
+    const anchorMap = parent?.pinAnchorMap ?? this.pinAnchors;
+    item.pinAnchorMap = anchorMap;
+    if (anchorMap) {
+      item.pinAnchor = anchorMap.get(node);
+    }
     const pin = this.nodePins?.get(node);
     if (pin) {
       item.applyPin(pin);
@@ -453,6 +513,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       if (!targetDocument) {
         this.lastTree = undefined;
         this.nodePins = undefined;
+        this.pinAnchors = undefined;
         return [
           StructTreeItem.createError(
             vscode.l10n?.t ? vscode.l10n.t('No Active Editor') : 'No Active Editor'
@@ -481,6 +542,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       if (isParseError(parseResult)) {
         this.lastTree = undefined;
         this.nodePins = undefined;
+        this.pinAnchors = undefined;
         const displayLabel = getErrorDisplayLabel(parseResult);
         let tooltip = parseResult.message;
         if (parseResult.code === ParseErrorCode.FILE_TOO_LARGE) {
@@ -498,6 +560,9 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         // the pin layer does not apply to this document, nodePins is
         // undefined and every item is built exactly as before.
         this.lastTree = parseResult.tree;
+        this.pinAnchors = StructMapTreeProvider.buildPinAnchorMap(
+          parseResult.tree.root
+        );
         this.nodePins = this.pinSource
           ? this.pinSource.getNodePins(targetDocument, parseResult.tree.root)
           : undefined;
@@ -515,6 +580,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
 
       this.lastTree = undefined;
       this.nodePins = undefined;
+      this.pinAnchors = undefined;
       return [
         StructTreeItem.createError(
           vscode.l10n?.t ? vscode.l10n.t('Parse Error') : 'Parse Error'

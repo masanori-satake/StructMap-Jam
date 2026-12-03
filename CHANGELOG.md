@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.2] - 2026-12-03
+
+### 修正 (Fixed)
+- Fixed **Add Pin** sometimes doing nothing at all. The command used to locate the clicked node in the tree the provider had most recently built; whenever a refresh had re-parsed the document in the meantime, the clicked item belonged to an older parse, the lookup failed, and the command ended silently — no note prompt, no pin. Whether it worked depended on timing, and in some editors it never worked at all. Tree items now carry their own pin position, fixed when the tree was built, so pinning works regardless of later refreshes. Failures are no longer silent either: choosing **Add Pin** on a file outside any workspace now explains that pins are only available for files inside a workspace, and if a pin position ever cannot be determined, an error is shown instead of nothing happening. Invoking the command with no target (for example from the Command Palette) stays a quiet no-op, and all pre-existing tests pass unchanged.
+- **ピンを付ける** を選んでも何も起きないことがあった不具合を修正しました。従来は、クリックされたノードをプロバイダが最後に構築したツリーの中で探していたため、その間に表示の更新で再パースが入ると、クリックされた項目は古いパースのものになり、照合に失敗して無言で終了していました（メモの入力欄も出ず、ピンも付きません）。成功するかどうかはタイミング次第で、エディタによっては常に失敗する状態でした。各項目がツリー構築時に自らのピン位置を持つようにし、後から更新が入ってもピン付けできるようにしました。あわせて、失敗が無言にならないようにしています。ワークスペース外のファイルで **ピンを付ける** を選ぶと、ピンはワークスペース内のファイルでのみ使える旨を表示します。ピン位置を特定できない場合も、無言で終わらずエラーを表示します。対象の無い呼び出し（コマンドパレットなど）は従来どおり静かなままです。既存テストはすべて無変更で通過しています。
+
 ## [2.0.1] - 2026-12-03
 
 ### 追加 (Added)
