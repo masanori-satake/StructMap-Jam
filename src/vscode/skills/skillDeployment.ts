@@ -97,12 +97,43 @@ async function listBundled(
   return out;
 }
 
+/**
+ * Whether deploying `files` over what is already on disk would change
+ * any skill file. `existing` maps a skills-root-relative path to its
+ * current content, or null when the file is not there.
+ *
+ * Only the skill files themselves count: the deployment manifest is
+ * bookkeeping, so its version field changing on its own (an extension
+ * update that ships identical skill files) is no reason to ask the
+ * user for a reload — agents never read the manifest.
+ */
+export function deploymentChangesFiles(
+  files: { rel: string; content: string }[],
+  existing: Map<string, string | null>
+): boolean {
+  return files.some((f) => existing.get(f.rel) !== f.content);
+}
+
 async function deployToRoot(
   skillsRoot: vscode.Uri,
   extensionUri: vscode.Uri,
   version: string
-): Promise<void> {
+): Promise<boolean> {
   const files = await listBundled(extensionUri);
+  // Read what is already deployed before writing, so the caller can
+  // tell whether this deployment actually changed any skill file.
+  // Every file is still (re)written below, exactly as before.
+  const existing = new Map<string, string | null>();
+  for (const f of files) {
+    const target = vscode.Uri.joinPath(skillsRoot, ...f.rel.split('/'));
+    try {
+      const bytes = await vscode.workspace.fs.readFile(target);
+      existing.set(f.rel, Buffer.from(bytes).toString('utf8'));
+    } catch {
+      existing.set(f.rel, null);
+    }
+  }
+  const changed = deploymentChangesFiles(files, existing);
   const manifest: Manifest = { version, files: {} };
   for (const f of files) {
     const target = vscode.Uri.joinPath(skillsRoot, ...f.rel.split('/'));
@@ -116,17 +147,25 @@ async function deployToRoot(
     manifestUri(skillsRoot),
     Buffer.from(JSON.stringify(manifest, null, 2), 'utf8')
   );
+  return changed;
 }
 
-/** Deploy (or overwrite) the bundled skill in every personal root. */
+/**
+ * Deploy (or overwrite) the bundled skill in every personal root.
+ * Returns true when the deployment actually changed at least one
+ * skill file in at least one root (a fresh install, or new content);
+ * false when everything deployed was already byte-identical.
+ */
 export async function deploySkills(
   extensionUri: vscode.Uri,
   version: string,
   roots: vscode.Uri[] = personalSkillsRoots()
-): Promise<void> {
+): Promise<boolean> {
+  let changed = false;
   for (const root of roots) {
-    await deployToRoot(root, extensionUri, version);
+    if (await deployToRoot(root, extensionUri, version)) changed = true;
   }
+  return changed;
 }
 
 export type SkillsState =

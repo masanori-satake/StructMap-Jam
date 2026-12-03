@@ -7,6 +7,7 @@ import {
   bundledSkillDir,
   checkSkills,
   deploySkills,
+  deploymentChangesFiles,
   personalSkillsRoots,
   removeSkills,
   SKILL_NAME,
@@ -149,6 +150,50 @@ suite('Bundled skill deployment', () => {
     assert.strictEqual(forced.deleted, 1);
     assert.ok(!fs.existsSync(path.join(rootB, SKILL_NAME, 'SKILL.md')));
     assert.ok(!fs.existsSync(path.join(rootB, '.structmap-jam-manifest.json')));
+  });
+
+  test('deploymentChangesFiles is false when every file is identical', () => {
+    const files = [{ rel: `${SKILL_NAME}/SKILL.md`, content: 'same' }];
+    const existing = new Map<string, string | null>([
+      [`${SKILL_NAME}/SKILL.md`, 'same'],
+    ]);
+    assert.strictEqual(deploymentChangesFiles(files, existing), false);
+    assert.strictEqual(deploymentChangesFiles([], existing), false);
+  });
+
+  test('deploymentChangesFiles is true for a missing or differing file', () => {
+    const files = [{ rel: `${SKILL_NAME}/SKILL.md`, content: 'new' }];
+    assert.strictEqual(
+      deploymentChangesFiles(
+        files,
+        new Map<string, string | null>([[`${SKILL_NAME}/SKILL.md`, null]])
+      ),
+      true
+    );
+    assert.strictEqual(
+      deploymentChangesFiles(
+        files,
+        new Map<string, string | null>([[`${SKILL_NAME}/SKILL.md`, 'old']])
+      ),
+      true
+    );
+  });
+
+  test('deploy reports a change only when a skill file actually changes', async () => {
+    // Fresh install writes the skill files.
+    assert.strictEqual(await deploySkills(extensionUri(), '1.9.12', roots), true);
+    // Redeploying byte-identical content changes nothing, even under a
+    // new version: only the manifest's version field moves, and agents
+    // never read the manifest, so no reload prompt may follow.
+    assert.strictEqual(await deploySkills(extensionUri(), '1.9.12', roots), false);
+    assert.strictEqual(await deploySkills(extensionUri(), '2.0.0', roots), false);
+    // Restoring an edited file changes its content again.
+    fs.appendFileSync(
+      path.join(rootA, SKILL_NAME, 'SKILL.md'),
+      '\nuser edit\n',
+      'utf8'
+    );
+    assert.strictEqual(await deploySkills(extensionUri(), '2.0.0', roots), true);
   });
 
   test('the offer flow is inert in a context without activation state', async () => {
