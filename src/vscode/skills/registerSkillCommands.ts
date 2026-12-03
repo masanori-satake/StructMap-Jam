@@ -41,6 +41,27 @@ function flowAvailable(context: vscode.ExtensionContext): boolean {
 }
 
 /**
+ * Agents read their skills at startup, so a deployment only takes
+ * effect in a fresh window. Offer the reload as soon as a deployment
+ * has actually written skill files — without it, a successful install
+ * looks like "installed but does not work" until the editor happens
+ * to be restarted.
+ */
+async function offerReloadAfterSkillsDeploy(): Promise<void> {
+  const reload = l10nText('Reload Window');
+  const choice = await vscode.window.showInformationMessage(
+    l10nText(
+      'StructMap: Agents load skills at startup. To use the deployed skill, reload the window (restart the editor)'
+    ),
+    reload,
+    l10nText('Later')
+  );
+  if (choice === reload) {
+    await vscode.commands.executeCommand('workbench.action.reloadWindow');
+  }
+}
+
+/**
  * State-aware deploy shared by the Install and Update commands: no
  * confirmation unless edited files would actually be overwritten,
  * and no "overwrite" wording when nothing is deployed yet.
@@ -70,7 +91,7 @@ async function deployWithGuard(
     );
     if (choice !== overwrite) return;
   }
-  await deploySkills(context.extensionUri, version);
+  const deployed = await deploySkills(context.extensionUri, version);
   void vscode.window.showInformationMessage(
     state.kind === 'notInstalled'
       ? l10nText(
@@ -78,6 +99,7 @@ async function deployWithGuard(
         )
       : l10nText('StructMap: Bundled skill updated to the latest version')
   );
+  if (deployed) await offerReloadAfterSkillsDeploy();
 }
 
 async function removeWithGuard(
@@ -158,10 +180,11 @@ export async function maybeOfferBundledSkill(
     const version = bundledVersion(context) as string;
     const state = await checkSkills(version);
     if (state.kind === 'updateAvailable' && !state.modified) {
-      await deploySkills(context.extensionUri, version);
+      const deployed = await deploySkills(context.extensionUri, version);
       void vscode.window.showInformationMessage(
         l10nText('StructMap: Bundled skill updated to {0}', version)
       );
+      if (deployed) await offerReloadAfterSkillsDeploy();
     } else if (state.kind === 'updateAvailable' && state.modified) {
       const overwrite = l10nText('Overwrite');
       const choice = await vscode.window.showWarningMessage(
@@ -172,7 +195,8 @@ export async function maybeOfferBundledSkill(
         l10nText('Skip')
       );
       if (choice === overwrite) {
-        await deploySkills(context.extensionUri, version);
+        const deployed = await deploySkills(context.extensionUri, version);
+        if (deployed) await offerReloadAfterSkillsDeploy();
       }
     } else if (state.kind === 'notInstalled') {
       if (context.globalState.get<boolean>(DECLINED_KEY)) {
@@ -189,12 +213,13 @@ export async function maybeOfferBundledSkill(
         l10nText('Later')
       );
       if (choice === copy) {
-        await deploySkills(context.extensionUri, version);
+        const deployed = await deploySkills(context.extensionUri, version);
         void vscode.window.showInformationMessage(
           l10nText(
             'StructMap: Bundled skill deployed to your personal folders (~/.agents/skills and ~/.kiro/skills)'
           )
         );
+        if (deployed) await offerReloadAfterSkillsDeploy();
       } else {
         await context.globalState.update(DECLINED_KEY, true);
       }
