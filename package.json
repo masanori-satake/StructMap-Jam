@@ -1,8 +1,8 @@
 {
   "name": "structmap-solo",
-  "displayName": "StructMap-Solo",
+  "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "1.9.14",
+  "version": "2.0.0",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {

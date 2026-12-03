@@ -1,6 +1,22 @@
 # 変更履歴 (Change Log)
 
-"StructMap-Solo" 拡張機能のすべての注目すべき変更はこのファイルに記録されます。
+"StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
+
+## [2.0.0] - 2026-12-03
+
+### 変更 (Changed)
+- **StructMap-Solo is now StructMap-Jam.** The new name reflects what the extension has become: with pins, labels, and the bundled skill, the tree is now a shared board that you and your AI agent point at together — the Jam series idea behind WhatAbout-Jam. The extension ID (`masanori-satake.structmap-solo`) is unchanged, so existing installations update in place and keep their settings and ratings. The icon keeps its document-outline motif and moves to the Jam colours: a plum background with a lavender accent, the same palette as WhatAbout-Jam.
+- **StructMap-Solo は StructMap-Jam に改名しました。** ピンとラベル、同梱スキルの追加によって、ツリーは AI エージェントと指し合うための盤面になりました。WhatAbout-Jam と同じ Jam シリーズへの昇格です。拡張 ID（`masanori-satake.structmap-solo`）は変更していないため、既存のインストールはそのまま更新され、設定や評価も引き継がれます。アイコンの図形（文書のアウトライン）はそのままに、色味を Jam のもの（プラム色の背景にラベンダーのアクセント、WhatAbout-Jam と同じ配色）へ変更しました。
+
+### 追加 (Added)
+- **Pins and labels for talking about structure with an AI agent.** Right-click a node and choose **Add Pin** to mark it with a label (A, B, C…) and an optional note — for example, to show your agent exactly which section to rework. A pin is anchored to the node's path: it follows edits while the node survives, and when the node disappears, its label is retired and never reused within the file. The extension keeps a per-file ledger under `.structmap/labels/` in your workspace (the `.structmap/` folder is added to `.gitignore` automatically, on a best-effort basis — if that write fails, add the line yourself so ledgers, which can contain pin notes, are not committed) and publishes a labelled snapshot of the tree under `.structmap/snapshot/`. Pins you place are yours: the agent can declare a pin handled, but it can never remove it.
+- **Bundled `structmap-jam` skill.** The skill teaches your agent (GitHub Copilot / Kiro) how to read the labelled snapshot and how to request pin changes by dropping operation files into `.structmap/ops/`: the agent can add its own pins, remove its own pins, and declare your pins handled. On first run, the extension offers to copy the skill into your personal skill folders (`~/.agents/skills/structmap-jam` and `~/.kiro/skills/structmap-jam`); the **Install Bundled Skill**, **Update Bundled Skill**, and **Remove Bundled Skill** commands are available in the Command Palette whenever you need them. Everything the extension itself does stays on your machine: it makes no network calls, and pins, snapshots, and operation results are plain files in your workspace.
+- **AI エージェントと構造について話すための、ピンとラベル。** ノードを右クリックして **ピンを付ける** を選ぶと、ラベル（A、B、C…）と任意のメモ付きでそのノードを指せます。たとえば「直してほしいのはこの節」とエージェントに正確に伝えるための印です。ピンはノードのパスにアンカーされ、ノードが残る限り編集に追従します。ノードが消えるとラベルは退役し、そのファイルの中では再利用されません。台帳はワークスペース内の `.structmap/labels/` にファイルごとに保存され（`.structmap/` は `.gitignore` へ自動で追加されますがベストエフォートのため、書き込みに失敗した場合は、メモを含む台帳が Git に入らないよう手動で追加してください）、ラベル付きのスナップショットが `.structmap/snapshot/` に出力されます。あなたが付けたピンはあなたのものです。エージェントは「対応済み」と申告できますが、削除することはできません。
+- **同梱スキル `structmap-jam`。** エージェント（GitHub Copilot / Kiro）に、ラベル付きスナップショットの読み方と、`.structmap/ops/` へ操作ファイルを置いてピンの変更を依頼する方法を教えるスキルです。エージェントは自分のピンの追加・削除と、あなたのピンへの「対応済み」申告ができます。初回起動時に、スキルを個人のスキル置き場（`~/.agents/skills/structmap-jam` と `~/.kiro/skills/structmap-jam`）へコピーするか確認します。コマンドパレットの **同梱スキルをインストール** / **同梱スキルを更新** / **同梱スキルを削除** からもいつでも実行できます。拡張機能の側の処理はすべてこのマシンの中で完結します。外部接続を行うことはなく、ピン、スナップショット、操作結果はいずれもワークスペース内の通常のファイルです。
+
+### 既存機能について (Existing features)
+- **Nothing existing has changed.** If you do not use pins, the tree display, copy output, navigation, and settings behave exactly as in 1.9.7. This is verified mechanically: the pre-existing test suite passes unmodified, and golden tests lock the 1.9.7 outputs byte-for-byte when no labels are present. The pin layer is purely additive, and files outside a workspace are simply not pin targets.
+- **既存機能に変更はありません。** ピンを使わない場合、ツリー表示、コピー出力、ジャンプ、設定はいずれも 1.9.7 とまったく同じ動作です。これは機械的にも確認しています。既存のテスト群は無変更で全通過し、ラベルの無い状態での出力は、1.9.7 の出力とバイト単位で一致することをゴールデンテストで固定しています。ピン機能は純粋な追加であり、ワークスペース外のファイルはピンの対象にならないだけです。
 
 ## [1.9.14] - 2026-12-03
 

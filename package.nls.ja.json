@@ -1,5 +1,5 @@
 {
-  "extension.description": "AIを使用しない、ローカルファースト・プライバシーファーストな Markdown / JSON / YAML 構造可視化ツール。",
+  "extension.description": "Markdown、JSON、YAML などの構造をツリーで可視化する、ローカルファースト・プライバシーファーストな拡張機能です。ノードにラベル付きのピンを付ければ、AI エージェントと「同じ構造」を指し合えます。",
   "untrustedWorkspaces.description": "StructMap は開いたドキュメントの構造を解析して表示するだけです。信頼されていないワークスペースでは、カスタムマッピングなどワークスペース設定に依存する機能が制限されます。",
   "command.copyTree": "ツリー構造をコピー",
   "command.copyVisibleTree": "可視ツリー構造をコピー",
