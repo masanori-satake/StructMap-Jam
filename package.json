@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {
@@ -240,6 +240,11 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "structMap.pinHighlights": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.pinHighlights%"
         }
       }
     }

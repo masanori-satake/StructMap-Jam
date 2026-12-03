@@ -32,6 +32,22 @@ export interface PinDecorationSource {
 }
 
 /**
+ * Snapshot of a tree the provider has just built, published
+ * through onDidBuildTree for consumers that mirror the tree in
+ * the editor (the pin section decorations). `nodePins` is the
+ * pin resolution of this exact parse, keyed by node, or
+ * undefined when the pin layer does not apply to the document.
+ */
+export interface BuiltTreeState {
+  /** The document the tree was built for. */
+  document: vscode.TextDocument;
+  /** The freshly parsed tree. */
+  tree: StructTree;
+  /** Pins resolved against this tree, keyed by node. */
+  nodePins: Map<StructNode, LabelPin> | undefined;
+}
+
+/**
  * The anchor a pin attaches to: the node's path tail (its path
  * without the file-name element) and its occurrence index among
  * pinnable nodes sharing that tail, in parse order.
@@ -270,6 +286,19 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     new vscode.EventEmitter<StructTreeItem | undefined | null | void>();
   public readonly onDidChangeTreeData: vscode.Event<StructTreeItem | undefined | null | void> =
     this._onDidChangeTreeData.event;
+
+  private _onDidBuildTree: vscode.EventEmitter<BuiltTreeState | undefined> =
+    new vscode.EventEmitter<BuiltTreeState | undefined>();
+  /**
+   * Fired at the end of every root tree build: with the built
+   * tree and its pin resolution on success, with undefined when
+   * the build produced no tree (no target document, parse error).
+   * Consumers that mirror the tree in the editor key off this
+   * event so they always work from the same parse the tree view
+   * shows, never from a stale retained tree.
+   */
+  public readonly onDidBuildTree: vscode.Event<BuiltTreeState | undefined> =
+    this._onDidBuildTree.event;
 
   private lastDocument: vscode.TextDocument | undefined;
   /** The most recently built tree, retained for pin anchor computation. */
@@ -514,6 +543,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         this.lastTree = undefined;
         this.nodePins = undefined;
         this.pinAnchors = undefined;
+        this._onDidBuildTree.fire(undefined);
         return [
           StructTreeItem.createError(
             vscode.l10n?.t ? vscode.l10n.t('No Active Editor') : 'No Active Editor'
@@ -543,6 +573,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         this.lastTree = undefined;
         this.nodePins = undefined;
         this.pinAnchors = undefined;
+        this._onDidBuildTree.fire(undefined);
         const displayLabel = getErrorDisplayLabel(parseResult);
         let tooltip = parseResult.message;
         if (parseResult.code === ParseErrorCode.FILE_TOO_LARGE) {
@@ -569,6 +600,11 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
         if (this.pinSource && this.pinSource.onTreeBuilt) {
           this.pinSource.onTreeBuilt(targetDocument, parseResult.tree);
         }
+        this._onDidBuildTree.fire({
+          document: targetDocument,
+          tree: parseResult.tree,
+          nodePins: this.nodePins,
+        });
         if (viewState.showRoot) {
           return [this.createNodeItem(parseResult.tree.root, viewState, undefined, parseResult.tree.sourceFormat)];
         } else {
@@ -581,6 +617,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
       this.lastTree = undefined;
       this.nodePins = undefined;
       this.pinAnchors = undefined;
+      this._onDidBuildTree.fire(undefined);
       return [
         StructTreeItem.createError(
           vscode.l10n?.t ? vscode.l10n.t('Parse Error') : 'Parse Error'

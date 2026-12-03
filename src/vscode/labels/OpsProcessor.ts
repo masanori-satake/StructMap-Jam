@@ -34,6 +34,13 @@ export interface OpsProcessorDeps {
   getLiveTree: () => { document: vscode.TextDocument; tree: StructTree } | undefined;
   /** Refreshes the tree view after an op changed a ledger. */
   refresh: () => void;
+  /**
+   * Optional hook invoked after an agent pin was added (an
+   * applied `pin.add`), for UI feedback such as pulsing the new
+   * pin's section in the editor. Purely cosmetic: processors
+   * without a hook behave exactly as before.
+   */
+  onAgentPinAdded?: (target: LedgerTarget, label: string) => void;
 }
 
 /**
@@ -266,6 +273,9 @@ export class OpsProcessor implements vscode.Disposable {
       // file's snapshot directly so it is current either way.
       this.deps.ledgerStore.writeSnapshotForTree(target, tree, ledger);
       this.deps.refresh();
+      if (op.op === 'pin.add' && this.deps.onAgentPinAdded) {
+        this.deps.onAgentPinAdded(target, outcome.label);
+      }
       return { ...base, result: 'applied' };
     }
     if ('label' in op) {

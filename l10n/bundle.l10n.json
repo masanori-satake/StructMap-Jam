@@ -18,6 +18,7 @@
   "(done)": "(done)",
   "Pin {0}": "Pin {0}",
   "(by agent)": "(by agent)",
+  "Open": "Open",
   "Declared as handled by the agent.": "Declared as handled by the agent.",
   "Note for pin {0} (optional)": "Note for pin {0} (optional)",
   "Retired pins whose targets no longer exist: {0}": "Retired pins whose targets no longer exist: {0}",

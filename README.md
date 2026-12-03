@@ -1,6 +1,6 @@
 # StructMap-Jam
 
-[![Version](https://img.shields.io/badge/version-v2.0.4-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-v2.0.5-blue.svg)](package.json)
 [![Visual Studio Marketplace](https://vsmarketplacebadges.dev/version/masanori-satake.structmap-solo.svg?label=Marketplace&color=blue)](https://marketplace.visualstudio.com/items?itemName=masanori-satake.structmap-solo)
 [![Open VSX](https://img.shields.io/open-vsx/v/masanori-satake/structmap-solo?label=Open%20VSX)](https://open-vsx.org/extension/masanori-satake/structmap-solo)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/masanori-satake/StructMap-Jam)](https://github.com/masanori-satake/StructMap-Jam/releases)
@@ -67,6 +67,7 @@ As documents and configuration files grow larger and more complex, grasping the 
 7. **Pins & Labels for Agent Collaboration (Optional)**
    - Pin nodes in the tree with labels (A, B, C…) and optional notes, so you and your AI agent can point at the same structure.
    - The bundled `structmap-jam` skill lets the agent read a labelled snapshot of the tree and pin nodes of its own. The agent can declare your pins handled, but it can never delete them.
+   - In the editor, an open pin washes its whole section in plum — details on hover, and a pulse when you jump to it (toggle: `structMap.pinHighlights`).
    - Everything lives in plain files on your machine: pins and snapshots in your workspace, the skill in your personal folders — and the extension itself still makes no network calls.
 
 ---
@@ -114,7 +115,7 @@ For VSCodium, Gitpod, Eclipse Theia, or environments configured with Open VSX:
 #### Method 3: Install from VSIX Package File (Offline / Manual)
 
 1. Go to the [GitHub Releases](https://github.com/masanori-satake/StructMap-Jam/releases) page.
-2. Download the `.vsix` file (e.g., `structmap-solo-2.0.4.vsix`) under Assets.
+2. Download the `.vsix` file (e.g., `structmap-solo-2.0.5.vsix`) under Assets.
 3. In VS Code Extensions view (`Ctrl+Shift+X`), click the **"..." (Views and More Actions)** icon at the top right, select **Install from VSIX...**, and choose the downloaded file.
 
 ---
@@ -161,6 +162,8 @@ users []
 
 Right-click a node in the tree and choose **Add Pin** to mark it with a label (A, B, C…) and an optional note — for example, to tell your AI agent exactly which section to rework. Choose **Remove Pin** to take a pin off. A pin follows edits while its node survives; when the node disappears, the label is retired and never reused within the file. Pins are stored per file under `.structmap/labels/` in your workspace (the `.structmap/` folder carries its own `.gitignore` that ignores everything inside it, so it stays out of git without your workspace's `.gitignore` ever being touched), and a labelled snapshot of the tree is published under `.structmap/snapshot/` for the agent to read.
 
+Pinned sections are marked in the editor, too: an open pin lays a translucent plum wash over the node's whole section — its own line a step stronger, the rest fainter — so you can see at a glance which section a pin points at. Hovering the wash shows the pin's label, owner, note, and status. Jumping to a pinned node pulses its section once, and so does an agent pin arriving for the file on screen. Pins the agent has declared handled are not washed. To keep the editor unmarked, turn this off with the `structMap.pinHighlights` setting.
+
 The bundled `structmap-jam` skill teaches the agent this shared board: the agent reads the snapshot, pins nodes of its own, and can declare your pins handled — but it can never delete them; removing a pin is always your call. On first run the extension offers to copy the skill into your personal skill folders (`~/.agents/skills/structmap-jam` and `~/.kiro/skills/structmap-jam`), where it works in every project. You can also run **Install Bundled Skill**, **Update Bundled Skill**, or **Remove Bundled Skill** from the Command Palette at any time.
 
 ---
@@ -196,6 +199,7 @@ The bundled `structmap-jam` skill teaches the agent this shared board: the agent
 | `structMap.maxFileSizeMB` | `5` | Maximum file size to process (MB) |
 | `structMap.maxArrayItems` | `50` | Maximum number of array items to display directly before chunking |
 | `structMap.customMappings` | `{ "*.toml": "toml" }` | Custom glob pattern mappings to parser formats (e.g. `{ "*_config.json": "json", "*.xlf": "xml" }`) |
+| `structMap.pinHighlights` | `true` | Highlight pinned sections in the editor with a plum wash, a hover card, and a pulse on jump |
 
 Settings can be changed via VS Code Settings (`Ctrl+,` / `Cmd+,`).
 
@@ -299,6 +303,7 @@ Pin data, tree snapshots, and operation results are stored only in the `.structm
 7. **ピンとラベルによるエージェント連携（任意）**
    - ツリーのノードにラベル（A、B、C…）と任意のメモ付きのピンを付け、AI エージェントと「同じ構造」を指し合えます。
    - 同梱スキル `structmap-jam` により、エージェントはラベル付きツリーのスナップショットを読んで自分のピンも付けられます。あなたのピンへ「対応済み」を申告することはできますが、削除することはできません。
+   - エディタ内では、対応中のピンの節全体にプラム色の背景が敷かれ、ホバーで詳細が見え、ジャンプすると一度だけ光ります（切り替えは `structMap.pinHighlights`）。
    - いずれもこのマシン上の通常のファイルです。ピンとスナップショットはワークスペース内、スキルは個人フォルダ内にあり、拡張機能自体が外部接続を行うことはありません。
 
 ---
@@ -351,7 +356,7 @@ VSCodium や Gitpod、Eclipse Theia など Open VSX を利用する環境の場�
 
 ##### 手順 1: VSIX ファイルのダウンロード
 1. 本リポジトリの [GitHub Releases](https://github.com/masanori-satake/StructMap-Jam/releases) ページにアクセスします。
-2. 最新リリースの **Assets** セクションから、`.vsix` ファイル（例: `structmap-solo-2.0.4.vsix`）をダウンロードします。
+2. 最新リリースの **Assets** セクションから、`.vsix` ファイル（例: `structmap-solo-2.0.5.vsix`）をダウンロードします。
 
 ##### 手順 2: VS Code へのインストール
 1. VS Code の拡張機能ビュー（`Ctrl+Shift+X` / `Cmd+Shift+X`）を開きます。
@@ -404,6 +409,8 @@ users []
 
 ツリーのノードを右クリックして **ピンを付ける** を選ぶと、ラベル（A、B、C…）と任意のメモ付きでそのノードを指せます。たとえば「この節を直してほしい」とエージェントに正確に伝えるための印です。外すときは **ピンを外す** を選びます。ピンはノードが残る限り編集に追従し、ノードが消えるとラベルは退役してファイル内では再利用されません。ピンのデータはワークスペース内の `.structmap/labels/` にファイルごとに保存され（`.structmap/` フォルダの中には、中身をすべて無視する `.gitignore` が置かれるため、ワークスペースの `.gitignore` を書き換えることなく Git の対象外になります）、エージェントが読むためのラベル付きスナップショットが `.structmap/snapshot/` に出力されます。
 
+ピンの付いた節は、エディタ内でも印が付きます。対応中のピンは、そのノードの節全体にプラム色の薄い背景を敷きます（ノード自身の行は一段濃く、残りは淡く）。どの節を指すピンなのかが一目で分かり、背景にホバーするとピンのラベル・持ち主・メモ・状態が表示されます。ピンの付いたノードへジャンプしたときや、表示中のファイルにエージェントのピンが届いたときは、その節が一度だけ光ります。エージェントが「対応済み」と申告したピンは対象外です。エディタ内に印を出したくない場合は、設定 `structMap.pinHighlights` でオフにできます。
+
 同梱スキル `structmap-jam` は、この共有ボードの使い方をエージェントに教えるものです。エージェントはスナップショットを読み、自分のピンを付け、あなたのピンへ「対応済み」を申告できますが、あなたのピンを削除することはできません。ピンを外すのは常にあなたの判断です。初回起動時に、スキルを個人のスキル置き場（`~/.agents/skills/structmap-jam` と `~/.kiro/skills/structmap-jam`）へコピーするか確認します。コマンドパレットから **同梱スキルをインストール**、**同梱スキルを更新**、**同梱スキルを削除** をいつでも実行できます。
 
 ---
@@ -439,6 +446,7 @@ users []
 | `structMap.maxFileSizeMB` | `5` | 解析処理を行う最大ファイルサイズ（MB） |
 | `structMap.maxArrayItems` | `50` | 範囲ノードに分割する前に直接表示する配列要素の最大数 |
 | `structMap.customMappings` | `{ "*.toml": "toml" }` | パーサーフォーマットへのカスタムグロブパターンマッピング（例: `{ "*_config.json": "json", "*.xlf": "xml" }`） |
+| `structMap.pinHighlights` | `true` | ピンの付いた節をエディタ内でプラム色の背景・ホバー表示・ジャンプ時のパルスでハイライトする |
 
 設定は VS Code の設定エディタ（`Ctrl+,` / `Cmd+,`）から変更できます。
 

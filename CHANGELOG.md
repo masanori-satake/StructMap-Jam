@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.5] - 2026-12-04
+
+### 追加 (Added)
+- **Pinned sections are now visible in the editor.** Until now a pin existed only in the tree: clicking a pinned node centred the editor on it, but the document itself carried no mark, so it was hard to tell exactly which section a pin — especially one the agent had just placed — was pointing at. An open pin now lays a translucent plum wash over its node's whole section in the editor: the node's own line a step stronger, the rest of the section fainter. A node's section runs from its own line to the line just before the next node outside its subtree (for a Markdown heading, exactly its section; for a JSON/YAML key, the block it opens). Hovering the wash shows the pin's label, owner, note, and status; the note is rendered as inert text, never as a link. Clicking a pinned node in the tree pulses its section once so the landing spot is unmistakable, and a pin the agent adds through `.structmap/ops/` pulses the same way when its file is the one on screen. Pins the agent has declared handled (the "(done)" pins) are not washed, and neither is anything in a file without pins. The expression is deliberately a *range*, in a single colour: WhatAbout-Jam already speaks for point-like pins on code with gutter chips, left borders, end-of-line label text, and per-label colours, and StructMap-Jam uses none of those, so the two stay distinguishable even in the same editor. The new `structMap.pinHighlights` setting (default on) turns the wash and the pulse off. Existing behaviour is otherwise unchanged; all pre-existing tests pass unmodified.
+- **ピンの付いた節が、エディタ内でも見えるようになりました。** 従来、ピンはツリーの中にしか存在せず、ピンの付いたノードをクリックするとエディタはその箇所へセンタリングするものの、文書自体には印がなかったため、とくにエージェントが付けたピンが「どの節を指しているのか」が分かりづらい状態でした。対応中のピンについて、そのノードの節全体にプラム色の薄い背景（ウォッシュ）を敷くようにしました。ノード自身の行は一段濃く、節の残りは淡くします。ノードの節とは、そのノードの行から、そのサブツリーの外にある次のノードの直前の行までです（Markdown の見出しならまさにその節、JSON/YAML のキーならそのキーが開くブロック）。ウォッシュにホバーすると、ピンのラベル・持ち主・メモ・状態が表示されます。メモはリンク化されない無害なテキストとして表示します。ツリーでピンの付いたノードをクリックすると、その節が一度だけ濃く光る（パルス）ため、着いた場所が一目で分かります。エージェントが `.structmap/ops/` 経由で付けたピンも、そのファイルが表示されていれば同じように光ります。エージェントが「対応済み」と申告したピン（「(済)」のピン）と、ピンのないファイルには何も表示されません。表現は意図的に「範囲」で、色も1色です。コード上の点を指すピンは、WhatAbout-Jam がガターのチップ・左ボーダー・行末のラベル文字・ラベルごとの色分けで既に担っているため、StructMap-Jam はそれらを一切使わず、同じエディタ内でも両者を見分けられます。新しい設定 `structMap.pinHighlights`（既定はオン）で、ウォッシュとパルスをまとめてオフにできます。その他の既存動作に変更はなく、既存テストはすべて無変更で通過しています。
+
 ## [2.0.4] - 2026-12-04
 
 ### 修正 (Fixed)
