@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.4] - 2026-12-04
+
+### 修正 (Fixed)
+- Fixed **agent operation files written on Windows being rejected wholesale**. When an agent writes an operation file into `.structmap/ops/` with Windows PowerShell's `Set-Content -Encoding UTF8`, the file starts with a UTF-8 byte order mark (BOM), and the extension's JSON parser refused any text carrying one — so every such operation was recorded as `failed` / `invalid-op`, and on Windows the natural way of writing the file made the whole ops channel unusable. The operation parser now drops a leading BOM before parsing, and the ledger parser does the same: the extension writes ledgers without a BOM, but a ledger that was hand-edited and saved by a Windows editor gets the same tolerance instead of being treated as unreadable. The bundled skill now also documents how to write operation files without a BOM on PowerShell (`utf8NoBOM` on PowerShell 7, `WriteAllText` with a BOM-less encoding on Windows PowerShell 5.1) and lists the `invalid-op` failure reason. No behaviour changes for files without a BOM; all pre-existing tests pass unchanged.
+- **Windows で書かれたエージェント操作ファイルが、すべて拒否されてしまう不具合を修正しました。** エージェントが Windows PowerShell の `Set-Content -Encoding UTF8` で `.structmap/ops/` へ操作ファイルを書くと、ファイルの先頭に UTF-8 の BOM が付き、拡張機能の JSON パーサーは BOM 付きのテキストを受け付けませんでした。そのため、そうして書かれた操作はすべて `failed` / `invalid-op` として記録され、Windows では自然な書き方をするだけで ops の経路全体が使えなくなっていました。操作パーサーは、パースの前に先頭の BOM を取り除くようにしました。台帳パーサーにも同じ処理を入れています。台帳は拡張機能自身が BOM なしで書きますが、Windows のエディタで手編集して保存された台帳が「読めない台帳」として扱われてしまわないようにするためです。あわせて同梱スキルには、PowerShell で BOM を付けずに操作ファイルを書く方法（PowerShell 7 では `utf8NoBOM`、Windows PowerShell 5.1 では BOM なしエンコーディングでの `WriteAllText`）と、失敗理由 `invalid-op` を追記しました。BOM のないファイルに対する動作変更はなく、既存テストはすべて無変更で通過しています。
+
 ## [2.0.3] - 2026-12-03
 
 ### 変更 (Changed)

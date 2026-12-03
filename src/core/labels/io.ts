@@ -21,6 +21,17 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
+/**
+ * Drops a leading U+FEFF byte order mark, if present. The extension
+ * writes ledgers without one, but a ledger that was hand-edited and
+ * saved by a Windows editor can gain one, and JSON.parse rejects
+ * it; the mark carries no meaning for JSON, so it is removed
+ * before parsing.
+ */
+function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 function parsePin(value: unknown): LabelPin | undefined {
   if (!isRecord(value)) {
     return undefined;
@@ -97,7 +108,7 @@ function parseRetired(value: unknown): RetiredLabel | undefined {
 export function parseLedger(text: string): LabelLedger | undefined {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(stripBom(text));
   } catch {
     return undefined;
   }

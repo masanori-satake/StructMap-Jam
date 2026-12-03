@@ -56,6 +56,8 @@ To add your own pin, remove your own pin, or declare a human's pin handled, drop
 
 Write the file under a temporary name that starts with a dot (for example `.tmp-op-<unique>.json`) and then rename it to its final name (`op-<unique>.json`). Files whose name starts with a dot are ignored, so the extension never reads a half-written operation. Give every file a unique name; operations are applied in file-name order and each file is deleted after it is processed.
 
+Write the file as UTF-8. A leading byte order mark (BOM) is accepted, but leaving it off is cleaner. Beware on Windows: PowerShell's `Set-Content -Encoding UTF8` always adds a BOM, so prefer `Set-Content -Encoding utf8NoBOM` (PowerShell 7) or `[IO.File]::WriteAllText($path, $json, (New-Object Text.UTF8Encoding $false))` (Windows PowerShell 5.1; give `$path` as an absolute path — .NET resolves relative paths against the process working directory, not PowerShell's current location).
+
 ### pin.add — pin a node yourself
 
 The label is issued by the extension; never specify one.
@@ -91,7 +93,7 @@ Use this after you have done what a human's pin asked for. It only changes the p
 Every processed operation appends one JSON line to `.structmap/ops-result.jsonl` in the workspace root. Find the line whose `opFile` is your file's final name:
 
 - `"result": "applied"` — done; for `pin.add`, the `label` field tells you the label you were issued. Re-read the snapshot to see the new state.
-- `"result": "failed"` — the request could not be carried out. Reasons include `anchor-not-found` (the node is not in the current tree — re-read the snapshot rather than guessing), `not-pinnable`, `already-pinned`, `pin-not-found`, `label-exhausted`, `pin-limit` (the file's ledger already holds the maximum number of pins), and `ledger-unreadable` (the file's ledger exists but cannot be read; it is preserved untouched — do not retry, and mention it to the user).
+- `"result": "failed"` — the request could not be carried out. Reasons include `invalid-op` (the file could not be read as a well-formed operation — invalid JSON or the wrong shape; rewrite the file rather than resending it as-is), `anchor-not-found` (the node is not in the current tree — re-read the snapshot rather than guessing), `not-pinnable`, `already-pinned`, `pin-not-found`, `label-exhausted`, `pin-limit` (the file's ledger already holds the maximum number of pins), and `ledger-unreadable` (the file's ledger exists but cannot be read; it is preserved untouched — do not retry, and mention it to the user).
 - `"result": "rejected"` — the request broke the ownership rules (see below).
 
 ## Ownership rules

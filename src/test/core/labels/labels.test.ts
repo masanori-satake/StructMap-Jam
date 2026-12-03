@@ -283,6 +283,19 @@ suite('Labels: 台帳 JSON 入出力 Test Suite', () => {
     assert.deepStrictEqual(parsed, ledger);
   });
 
+  test('正常系: 先頭に BOM が付いた台帳も読み戻せること', () => {
+    // 拡張機能自身は BOM を書かないが、Windows のエディタで手編集して
+    // 保存された台帳には BOM が付き得るため、防御として受け付ける。
+    const ledger = createLedger('docs/spec.md', 'markdown');
+    addPin(
+      ledger,
+      { path: ['docs/spec.md', 'Content (Markdown)', '設計'], occurrence: 0, owner: 'human' },
+      T0
+    );
+    const parsed = parseLedger('\uFEFF' + serializeLedger(ledger));
+    assert.deepStrictEqual(parsed, ledger);
+  });
+
   test('異常系: 不正な JSON や形式不一致は undefined を返すこと', () => {
     assert.strictEqual(parseLedger('not json'), undefined);
     assert.strictEqual(parseLedger('[]'), undefined);
