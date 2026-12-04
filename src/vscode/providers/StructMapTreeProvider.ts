@@ -498,6 +498,22 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     if (anchorMap) {
       item.pinAnchor = anchorMap.get(node);
     }
+    // The item id is what VS Code keys the tree's expansion state
+    // on. The parser's node ids are parse-order counters, so a
+    // single deleted heading renumbered every following node and
+    // the rebuilt tree folded nodes the user had expanded (and
+    // could expand others in their place). Anchor-derived ids are
+    // stable across edits for every node that did not itself move,
+    // so expansion survives editing and undo; nodes that cannot be
+    // pinned (root, range summaries) fall back to their path, which
+    // is likewise content-derived rather than positional.
+    if (item.pinAnchor) {
+      item.id =
+        `anchor:${JSON.stringify(item.pinAnchor.pathTail)}` +
+        `#${item.pinAnchor.occurrence}`;
+    } else {
+      item.id = `path:${JSON.stringify(node.path)}`;
+    }
     const pin = this.nodePins?.get(node);
     if (pin) {
       item.applyPin(pin);

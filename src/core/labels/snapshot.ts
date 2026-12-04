@@ -1,5 +1,5 @@
 import { StructNode, StructTree } from '../model';
-import { resolvePins } from './anchor';
+import { resolvePinsLenient } from './anchor';
 import { LabelLedger, LabelPin } from './types';
 
 /**
@@ -120,13 +120,18 @@ export function renderSnapshot(
   lines.push('');
 
   const pinByNode = new Map<StructNode, LabelPin>();
-  if (ledger) {
-    const resolved = resolvePins(ledger, tree.root);
+  // Resolution is lenient, exactly as in the tree view: a pin whose
+  // node was re-parented is shown on the node it followed to. The
+  // resolutions are kept for the Pins section below, which reports
+  // each followed pin at its current path (the ledger keeps the
+  // pin's original anchor; see LedgerStore.getNodePins).
+  const resolutions = ledger ? resolvePinsLenient(ledger, tree.root) : undefined;
+  if (ledger && resolutions) {
     const pinByLabel = new Map(ledger.pins.map((pin) => [pin.label, pin]));
-    for (const [label, node] of resolved) {
+    for (const [label, resolution] of resolutions) {
       const pin = pinByLabel.get(label);
       if (pin) {
-        pinByNode.set(node, pin);
+        pinByNode.set(resolution.node, pin);
       }
     }
   }
@@ -149,18 +154,25 @@ export function renderSnapshot(
   if (pins.length === 0) {
     lines.push('(none)');
   } else {
-    const resolvedLabels = new Set<string>();
-    if (ledger) {
-      for (const label of resolvePins(ledger, tree.root).keys()) {
-        resolvedLabels.add(label);
-      }
-    }
     for (const pin of pins) {
+      const resolution = resolutions?.get(pin.label);
+      // A followed pin is reported at the node's current path, so
+      // the agent always works with paths that exist in the tree
+      // above; the ledger's stored anchor stays where the pin was
+      // placed and is not shown here.
+      const shownPath =
+        resolution && resolution.reanchored
+          ? [pin.path[0], ...resolution.pathTail]
+          : pin.path;
+      const shownOccurrence =
+        resolution && resolution.reanchored ? resolution.occurrence : pin.occurrence;
       let entry =
-        `- ${pin.label}: path=${JSON.stringify(pin.path)}, ` +
-        `occurrence=${pin.occurrence}, owner=${pin.owner}, status=${pin.status}`;
-      if (!resolvedLabels.has(pin.label)) {
+        `- ${pin.label}: path=${JSON.stringify(shownPath)}, ` +
+        `occurrence=${shownOccurrence}, owner=${pin.owner}, status=${pin.status}`;
+      if (!resolution) {
         entry += ' (anchor not found in the current tree)';
+      } else if (resolution.reanchored) {
+        entry += ' (node moved from the pin\'s original anchor; current path shown)';
       }
       lines.push(entry);
       if (pin.note) {

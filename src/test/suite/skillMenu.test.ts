@@ -11,6 +11,7 @@ interface MenuEntry {
 interface CommandEntry {
   command?: string;
   title?: string;
+  icon?: string;
 }
 
 suite('Bundled skill title-menu entry', () => {
@@ -38,6 +39,10 @@ suite('Bundled skill title-menu entry', () => {
       typeof entry.group === 'string' && entry.group.startsWith('navigation'),
       'the entry should sit in the navigation group, as in WhatAbout-Jam'
     );
+    // 利用頻度が最も低いボタンなので、タイトルバーの一番左に置く
+    // （マウスはエディタタブ側＝パネル右側にいることが多く、
+    // 頻繁に使うボタンほど右に残す）。
+    assert.strictEqual(entry.group, 'navigation@0');
   });
 
   test('the updateSkills command itself is contributed', () => {
@@ -45,5 +50,9 @@ suite('Bundled skill title-menu entry', () => {
     const cmd = commands.find((c) => c.command === 'structmap-solo.updateSkills');
     assert.ok(cmd, 'structmap-solo.updateSkills should be contributed');
     assert.strictEqual(cmd.title, '%command.updateSkills%');
+    // アイコンは WhatAbout-Jam と統一した $(package): $(sync) は隣の
+    // 「最新の情報に更新」と紛らわしく、$(cloud-download) は外部通信を
+    // 連想させるため使わない（配置はローカルで完結する）。
+    assert.strictEqual(cmd.icon, '$(package)');
   });
 });
