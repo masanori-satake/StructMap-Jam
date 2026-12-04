@@ -292,7 +292,7 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     // 台帳ファイルに残った状態でファイル変更通知がキャッシュを
     // 無効化すると、次回の保存時処理は loadLedger の undefined で
     // 早期終了し、未保存分の再試行条件に到達しなかった。その結果、
-    // 未保存の変更 (追随・退役) は二度と書き込まれず、そのファイル
+    // 未保存の変更 (退役) は二度と書き込まれず、そのファイル
     // のピンは読めないまま残った。
     store.addPin(document, ['a'], 0, 'human', 'json');
     store.addPin(document, ['missing'], 0, 'human', 'json');
@@ -422,9 +422,10 @@ suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
     const labels = [...byNode.values()].map((pin) => pin.label).sort();
     assert.deepStrictEqual(labels, ['B', 'C', 'D']);
 
-    // 編集中は台帳を一切書き換えない: ピンは4つとも残り、アンカーも
-    // 元のままである。追随は表示だけであり、確定は保存時に行う
-    // （だからこそ Undo で本文が戻ればピンはそのまま復活する）。
+    // 台帳は書き換えない: ピンは4つとも残り、アンカーも元のまま
+    // である。追随は表示と保存時の退役判定だけに効き、アンカーへは
+    // 決して書き戻さない（だからこそ、保存の前後を問わず Undo で
+    // 本文が戻ればピンはそのまま復活する）。
     const ledger = store.getLedger(document);
     assert.ok(ledger);
     assert.strictEqual(ledger.pins.length, 4);
@@ -456,7 +457,7 @@ suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
     );
   });
 
-  test('saving with the parent heading gone retires only the parent\u2019s pin and persists the followed anchors', () => {
+  test('saving with the parent heading gone retires only the parent pin and keeps the stored anchors', () => {
     const root = rootOf(parentDeleted);
     const retired = store.retireUnresolvablePinsOnSave(document, root);
     assert.deepStrictEqual(
@@ -473,16 +474,54 @@ suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
       ledger.retired.map((r) => r.label),
       ['A']
     );
-    // 保存の確定時に、追随したピンのアンカーが現在位置へ書き換わる
-    // （ラベルの再利用ではなく、同じピンのアンカー更新）。
+    // 仕様変更 (2.0.11): 保存時にもアンカーは書き換えない。アンカーは
+    // ピンが生まれた場所のまま固定し、追随は解決のたびに元アンカー
+    // から計算する。書き換えていた 2.0.8〜2.0.10 では、保存後に
+    // Undo すると書き換え済みアンカーが元に戻った本文で解決できず、
+    // 追随して残ったはずのピンまで退役した（実機の項目6再確認で判明）。
     assert.deepStrictEqual(
       ledger.pins.find((p) => p.label === 'B')?.path,
-      ['doc.md', 'X']
+      ['doc.md', 'P', 'X']
     );
     assert.deepStrictEqual(
       ledger.pins.find((p) => p.label === 'C')?.path,
-      ['doc.md', 'Y']
+      ['doc.md', 'P', 'Y']
     );
+    // 保存後も、追随したピンは繰り上がったノードに付き続ける。
+    const byNode = store.getNodePins(document, root);
+    assert.ok(byNode);
+    assert.strictEqual(byNode.size, 3);
+  });
+
+  test('undoing a saved deletion restores the followed pins at the next save', () => {
+    // 回帰 (2.0.11): 親見出しを消して保存した後、Undo で本文を戻して
+    // 再び保存すると、追随していた子ピンが退役してしまった。
+    const retiredOnDelete = store.retireUnresolvablePinsOnSave(
+      document,
+      rootOf(parentDeleted)
+    );
+    assert.deepStrictEqual(
+      retiredOnDelete.map((pin) => pin.label),
+      ['A']
+    );
+    const retiredOnUndo = store.retireUnresolvablePinsOnSave(
+      document,
+      rootOf(original)
+    );
+    assert.deepStrictEqual(retiredOnUndo, []);
+    const ledger = store.getLedger(document);
+    assert.ok(ledger);
+    assert.deepStrictEqual(
+      ledger.pins.map((p) => p.label),
+      ['B', 'C', 'D']
+    );
+    assert.deepStrictEqual(
+      ledger.retired.map((r) => r.label),
+      ['A']
+    );
+    const byNode = store.getNodePins(document, rootOf(original));
+    assert.ok(byNode);
+    assert.strictEqual(byNode.size, 3);
   });
 });
 

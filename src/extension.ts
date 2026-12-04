@@ -107,6 +107,13 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     new vscode.Disposable(cancelPendingRefresh),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      // A folder that becomes available only after the first tree
+      // build (workspace still loading at startup) can make the pin
+      // layer apply where it previously could not resolve a target;
+      // rebuild so the pins appear without a manual refresh.
+      treeDataProvider.refresh();
+    }),
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (!editor || !editor.document) {
         // A non-text editor (Markdown preview, settings, webview, ...)

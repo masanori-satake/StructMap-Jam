@@ -475,44 +475,22 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   }
 
   /**
-   * Rewrites the stored anchor of every pin whose node survived a
-   * re-parenting (an ancestor heading was removed, so the node
-   * moved but did not disappear) to the node's current anchor,
-   * following the lenient resolution. Returns true when any pin was
-   * re-anchored. The label, owner, status and note are untouched:
-   * the pin is the same pin, only its anchor is refreshed — this is
-   * not a label reissue. Called only from the save-time settlement,
-   * never while editing (see getNodePins).
-   */
-  private followReparentedPins(ledger: LabelLedger, root: StructNode): boolean {
-    const resolutions = resolvePinsLenient(ledger, root);
-    const now = new Date().toISOString();
-    let changed = false;
-    for (const pin of ledger.pins) {
-      const resolution = resolutions.get(pin.label);
-      if (resolution && resolution.reanchored) {
-        pin.path = [pin.path[0], ...resolution.pathTail];
-        pin.occurrence = resolution.occurrence;
-        pin.updatedAt = now;
-        changed = true;
-      }
-    }
-    return changed;
-  }
-
-  /**
    * PinDecorationSource implementation used by the tree provider:
    * resolves the document's pins against the freshly parsed tree and
    * returns them keyed by node. Resolution is lenient — a pin whose
-   * node was re-parented is shown on the node it followed to — but
-   * this method never writes the ledger: while the user is editing,
-   * both retirement and re-anchoring stay undecided, because the
-   * stored anchor is what an undo restores the pin from. If the
-   * deletion is undone, the original anchor matches exactly again
-   * and the pin is back with no ledger change at all; the follow is
-   * only persisted at save time (retireUnresolvablePinsOnSave),
-   * together with the retirement decision. A pin that resolves
-   * neither way simply decorates no node until it resolves again.
+   * node was re-parented is shown on the node it followed to — and
+   * the stored anchor is never rewritten: a pin's anchor is the
+   * place it was born, and the follow is recomputed from it on every
+   * resolution. That is what keeps undo safe even after a save: if
+   * a deletion is undone, the original anchor matches exactly again
+   * and the pin is back with no ledger change at all. (Persisting
+   * the followed anchor at save time, as 2.0.8–2.0.10 did, stranded
+   * the pin when the deletion was undone after saving: the
+   * refreshed anchor no longer resolved and the follow back was
+   * rejected, so the pin retired.) A pin that resolves neither
+   * exactly nor leniently simply decorates no node until it
+   * resolves again; retirement is decided only at save time (see
+   * retireUnresolvablePinsOnSave).
    */
   public getNodePins(
     document: vscode.TextDocument,
@@ -541,12 +519,14 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   /**
    * Save-time retirement: invoked when a document is saved, with a
    * tree parsed from the saved content. This is the one place where
-   * editing-time pin outcomes are settled: pins whose nodes were
-   * re-parented are first followed and their refreshed anchors
-   * persisted, then pins that resolve neither exactly nor leniently
-   * — they have genuinely lost their target in the saved document —
-   * are retired, as before. Because both happen only here, an edit
-   * that is undone before saving changes nothing in the ledger, and
+   * editing-time pin outcomes are settled: pins that resolve neither
+   * exactly nor leniently — they have genuinely lost their target in
+   * the saved document — are retired. Stored anchors are never
+   * rewritten here (see getNodePins), so a deletion that is undone
+   * after this save still restores its pins at the next save: the
+   * original anchors simply resolve again and nothing retires.
+   * Because settlement happens only here, an edit that is undone
+   * before saving changes nothing in the ledger, and
    * undoing restores the pins together with the text.
    * Returns the pins that were retired.
    */
@@ -562,10 +542,9 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     if (!ledger) {
       return [];
     }
-    const followed = this.followReparentedPins(ledger, root);
     const retired = retireUnresolvablePinsLenient(ledger, root);
     const filePath = this.ledgerFilePath(target);
-    if (followed || retired.length > 0 || this.unsavedLedgers.has(filePath)) {
+    if (retired.length > 0 || this.unsavedLedgers.has(filePath)) {
       try {
         this.saveLedger(target, ledger);
       } catch {

@@ -352,6 +352,14 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     }
     this.pinStore.setRefreshHandler(() => this.refresh());
     this.pinStore.startWatching();
+    // A tree may already have been built before this point: VS Code
+    // can query a view that is visible at startup while activate()
+    // is still running, and editor/workspace state may not have
+    // settled yet, so that first build could resolve no pins (the
+    // tree then showed the file without any pin until the user
+    // pressed Refresh). Rebuild once with the pin layer live so the
+    // pins are there from the start.
+    this.refresh();
     return this.pinStore;
   }
 
@@ -497,6 +505,22 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     item.pinAnchorMap = anchorMap;
     if (anchorMap) {
       item.pinAnchor = anchorMap.get(node);
+    }
+    // The item id is what VS Code keys the tree's expansion state
+    // on. The parser's node ids are parse-order counters, so a
+    // single deleted heading renumbered every following node and
+    // the rebuilt tree folded nodes the user had expanded (and
+    // could expand others in their place). Anchor-derived ids are
+    // stable across edits for every node that did not itself move,
+    // so expansion survives editing and undo; nodes that cannot be
+    // pinned (root, range summaries) fall back to their path, which
+    // is likewise content-derived rather than positional.
+    if (item.pinAnchor) {
+      item.id =
+        `anchor:${JSON.stringify(item.pinAnchor.pathTail)}` +
+        `#${item.pinAnchor.occurrence}`;
+    } else {
+      item.id = `path:${JSON.stringify(node.path)}`;
     }
     const pin = this.nodePins?.get(node);
     if (pin) {

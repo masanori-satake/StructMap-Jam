@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.10",
+  "version": "2.0.11",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "repository": {
@@ -117,13 +117,13 @@
         "command": "structmap-solo.installSkills",
         "title": "%command.installSkills%",
         "category": "StructMap",
-        "icon": "$(cloud-download)"
+        "icon": "$(package)"
       },
       {
         "command": "structmap-solo.updateSkills",
         "title": "%command.updateSkills%",
         "category": "StructMap",
-        "icon": "$(sync)"
+        "icon": "$(package)"
       },
       {
         "command": "structmap-solo.removeSkills",
@@ -185,7 +185,7 @@
         {
           "command": "structmap-solo.updateSkills",
           "when": "view == structmap-solo.view",
-          "group": "navigation@8"
+          "group": "navigation@0"
         }
       ],
       "view/item/context": [
