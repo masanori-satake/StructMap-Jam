@@ -181,18 +181,42 @@ function collectAnchorEntries(root: StructNode): AnchorEntry[] {
 /**
  * Decides whether an entry's node can be a pin's node after
  * ancestor headings above it were deleted, and if so returns how
- * many ancestor segments of the pin's tail were dropped to reach
- * the entry's tail. The entry's tail must be the pin's tail with
- * only ancestor segments removed — order preserved, and the node's
- * own name (the last segment) intact — and every removed ancestor
- * must actually be gone: if a node still sits at a removed
- * ancestor's path (and it is neither the candidate itself nor one
- * of its current ancestors, which is how a promoted child refills
- * its deleted parent's place), then the pin's node did not move
- * out from under that ancestor by the ancestor's deletion — the
- * pinned node itself may have been the thing deleted, with a
- * same-named node surviving elsewhere — so the candidate does not
- * count. Returns undefined for non-candidates.
+ * many ancestor segments of the pin's tail were lost to reach the
+ * entry's tail.
+ *
+ * The walk matches the candidate against the pin's tail from the
+ * end; the node's own name (the last segment) always matches, so
+ * it is never among the lost segments. Pin-tail positions the
+ * walk skips are the lost ancestors. Candidate positions the walk
+ * leaves over are the ancestors the node sits under now, where
+ * they differ from the pin's chain. At least one ancestor must
+ * have been lost: a candidate reachable by only ADDING ancestors
+ * is the ancestors-added direction, which is never followed (see
+ * resolvePinTargetLenient).
+ *
+ * Two shapes of ancestor loss are covered:
+ * - Promotion: the node moves up and its tail gets shorter — a
+ *   heading whose parent heading was deleted with no preceding
+ *   heading at the parent's level to attach to.
+ * - Re-parenting onto the preceding sibling: in Markdown,
+ *   deleting a heading attaches its sub-headings to the heading
+ *   that preceded the deleted one, so the tail keeps its length
+ *   and only the parent segment changes. From the tree alone this
+ *   is indistinguishable from renaming the parent heading; both
+ *   are followed, because in both the pinned node itself survived
+ *   untouched — only the chain above it changed. (The pinned
+ *   node's OWN rename is still never followed: its last segment
+ *   must match.)
+ *
+ * Every lost ancestor must actually be gone: if a node still
+ * sits at a lost ancestor's path (and it is neither the candidate
+ * itself nor one of its current ancestors, which is how a
+ * promoted child refills its deleted parent's place), then the
+ * pin's node did not move out from under that ancestor by the
+ * ancestor's deletion — the pinned node itself may have been the
+ * thing deleted, with a same-named node surviving elsewhere — so
+ * the candidate does not count. Returns undefined for
+ * non-candidates.
  */
 function followDeletions(
   entry: AnchorEntry,
@@ -200,16 +224,13 @@ function followDeletions(
   tailsPresent: Set<string>
 ): number | undefined {
   const candidate = entry.pathTail;
-  if (candidate.length >= tail.length) {
-    return undefined;
-  }
   if (candidate[candidate.length - 1] !== tail[tail.length - 1]) {
     return undefined;
   }
   // Match the candidate against the pin's tail from the end;
-  // tail positions the match skips are the removed ancestors. The
+  // tail positions the match skips are the lost ancestors. The
   // last position always matches (the names are equal), so the
-  // node's own segment is never among the removed ones.
+  // node's own segment is never among the lost ones.
   const removed: number[] = [];
   let j = candidate.length - 1;
   for (let i = tail.length - 1; i >= 0; i--) {
@@ -219,7 +240,7 @@ function followDeletions(
       removed.push(i);
     }
   }
-  if (j >= 0) {
+  if (removed.length === 0) {
     return undefined;
   }
   // Path tails of the candidate itself and of its current
@@ -247,12 +268,14 @@ function followDeletions(
  * resolution falls back to following the node across the deletion
  * (see followDeletions). The fallback is deliberately narrow:
  *
- * - Only the ancestors-dropped direction is followed. The reverse
- *   (ancestors added — a new heading inserted above the node) is
- *   indistinguishable from renaming the pinned node itself while a
- *   same-named descendant exists (the pin on a renamed `# X` would
- *   land on its child `## X`), and a rename of the target must
- *   never be followed, so that direction stays unresolvable.
+ * - Only directions that LOSE at least one ancestor segment are
+ *   followed (promotion and re-parenting; see followDeletions).
+ *   The reverse (ancestors added — a new heading inserted above
+ *   the node) is indistinguishable from renaming the pinned node
+ *   itself while a same-named descendant exists (the pin on a
+ *   renamed `# X` would land on its child `## X`), and a rename
+ *   of the target must never be followed, so that direction stays
+ *   unresolvable.
  * - The closest candidate must be a single node. When several
  *   nodes qualify — e.g. two same-named headings that used to live
  *   under different parents merge into one anchor group once a

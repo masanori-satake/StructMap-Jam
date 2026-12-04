@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.10] - 2026-12-05
+
+### 修正 (Fixed)
+- **Pins under a deleted heading now follow their nodes when the nodes are re-parented onto the preceding heading, not only when they are promoted.** The 2.0.8 follow covered the case where deleting a heading promotes its sub-items (their anchor paths get shorter). In Markdown, though, deleting a heading that has a preceding heading at the same level attaches the sub-items to that preceding heading instead: the path keeps its length and only the parent segment changes, so the follow did not recognise the move — the pins vanished from the tree while editing, and saving in that state would have retired them. The follow now accepts both shapes: at least one ancestor segment must be lost, the node's own name must match, every lost ancestor must really be gone, and the candidate must be unique — the same guards as before. From the tree alone, re-parenting onto a preceding heading is indistinguishable from renaming the parent heading, so a surviving node's pin now also follows a parent rename; renaming the pinned node itself still loses its pin, exactly as before. Regression tests cover the preceding-sibling shape (modelled on a real README) and the parent-rename follow; all pre-existing tests pass unmodified.
+- **見出しを消した際、配下の項目が「繰り上がる」場合だけでなく、直前の見出しの配下へ「付け替わる」場合にも、ピンが項目へ追随するようにしました。** 2.0.8 の追随は、見出しを消すと配下の項目が繰り上がる（アンカーのパスの節が減る）場合だけを対象にしていました。しかし Markdown では、同じレベルの見出しが前にあれば、消した見出しの配下の項目は繰り上がらず、直前の見出しの配下に付きます。パスの長さは変わらず親の節だけが入れ替わるため、追随がこの移動を認識できず、編集中にピンがツリーから消え、そのまま保存すると退役してしまう状態でした。今後はどちらの形も追随します。条件は従来どおりで、祖先の節が少なくとも1つ失われていること、項目自身の名前が一致すること、失われた祖先が本当に消えていること、候補が1つに定まることです。なお、直前の見出しへの付け替えと親見出し自身の改名は、木だけからは区別できません。そのため、生存している項目のピンは、親の改名にも追随するようになります。項目自身の改名では、従来どおりピンは外れます。回帰テストとして、実在の README をモデルにした「前に同レベルの見出しがある」形と、親の改名への追随を追加しました。既存テストはすべて無変更で通過しています。
+
 ## [2.0.9] - 2026-12-04
 
 ### 修正 (Fixed)
