@@ -506,6 +506,23 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     sourceFormat: SourceFormat | undefined
   ): StructTreeItem {
     const item = new StructTreeItem(node, viewState, parent, sourceFormat);
+    // Initial expansion: the root's direct children start expanded,
+    // so the level directly under the top level is already visible
+    // when a file is shown. Deeper levels keep the constructor's
+    // collapsed default — expanding everything is slow on large
+    // files, and starting fully collapsed forced an Expand All on
+    // every file switch. This is only the initial state: VS Code
+    // keys the tree's expansion state on the item id (anchor-derived
+    // and stable across rebuilds, see below) and restores the user's
+    // own state on every rebuild, so an item the user collapsed by
+    // hand is never re-expanded by a re-parse.
+    const isRootChild =
+      parent !== undefined
+        ? parent.node?.nodeType === 'root'
+        : node.nodeType !== 'root';
+    if (isRootChild && node.children.length > 0) {
+      item.collapsibleState = vscode.TreeItemCollapsibleState.Expanded;
+    }
     // Fix the item's anchor now, from the item's own parse
     // generation: root items use the table of the tree just built,
     // child items the table their parent item carries. Pinning

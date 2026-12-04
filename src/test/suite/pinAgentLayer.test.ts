@@ -5,6 +5,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { StructMapService } from '../../core';
 import {
+  isStructMapInternalPath,
   LedgerStore,
   LedgerTarget,
   snapshotFileNameFor,
@@ -303,5 +304,87 @@ suite('Agent layer: OpsProcessor against a temp workspace', () => {
     assert.deepStrictEqual(fs.readdirSync(opsDir()), []);
     // The existing ledger is untouched.
     assert.strictEqual(store.getLedger(document)?.pins.length, 1);
+  });
+});
+
+suite('Agent layer: the .structmap working folder is never a target', () => {
+  const service = new StructMapService();
+  let dir: string;
+  let store: LedgerStore;
+
+  setup(() => {
+    dir = makeTempDir();
+    store = new LedgerStore(resolverFor(dir));
+    // Snapshot publishing is enabled by activation (startWatching),
+    // mirroring the production wiring.
+    store.startWatching();
+  });
+
+  teardown(() => {
+    store.dispose();
+    removeTempDir(dir);
+  });
+
+  test('isStructMapInternalPath matches only the workspace-root working folder', () => {
+    assert.strictEqual(isStructMapInternalPath('.structmap'), true);
+    assert.strictEqual(isStructMapInternalPath('.structmap/snapshot/x.md'), true);
+    assert.strictEqual(isStructMapInternalPath('.structmap/labels/x.json'), true);
+    assert.strictEqual(isStructMapInternalPath('docs/spec.md'), false);
+    assert.strictEqual(isStructMapInternalPath('.structmap.md'), false);
+    assert.strictEqual(isStructMapInternalPath('sub/.structmap/x.md'), false);
+  });
+
+  test('displaying a snapshot publishes no snapshot of it and applies no pins', () => {
+    // A snapshot file already exists in the working folder, as it
+    // does when the user browses .structmap/snapshot in the editor.
+    const snapshotDir = path.join(dir, '.structmap', 'snapshot');
+    fs.mkdirSync(snapshotDir, { recursive: true });
+    const snapName = snapshotFileNameFor('data.json');
+    const snapPath = path.join(snapshotDir, snapName);
+    const snapContent = '# Snapshot\n## Tree\nbody';
+    fs.writeFileSync(snapPath, snapContent, 'utf8');
+    const document = createFileDocument(snapPath, snapContent);
+    const result = service.build(snapPath, snapContent);
+    assert.ok('tree' in result);
+    if (!('tree' in result)) {
+      throw new Error('parse failed');
+    }
+
+    store.onTreeBuilt(document, result.tree);
+
+    // The folder still holds exactly the original snapshot: no
+    // snapshot-of-a-snapshot was published (2.0.13 regression).
+    assert.deepStrictEqual(fs.readdirSync(snapshotDir), [snapName]);
+    // The pin layer does not apply to the file at all: no ledger is
+    // read or created, no pins resolve, and adding a pin is a no-op.
+    assert.strictEqual(store.getLedger(document), undefined);
+    assert.strictEqual(store.getNodePins(document, result.tree.root), undefined);
+    assert.strictEqual(
+      store.addPin(document, ['Snapshot'], 0, 'human', 'markdown'),
+      undefined
+    );
+    assert.strictEqual(fs.existsSync(path.join(dir, '.structmap', 'labels')), false);
+  });
+
+  test('writeSnapshotForTree refuses a working-folder target given directly', () => {
+    // The ops processor publishes snapshots for explicit targets,
+    // bypassing document target resolution; the write itself must
+    // refuse the working folder.
+    const content = '{"a": 1}';
+    const result = service.build('data.json', content);
+    assert.ok('tree' in result);
+    if (!('tree' in result)) {
+      throw new Error('parse failed');
+    }
+    const target: LedgerTarget = {
+      folder: {
+        uri: vscode.Uri.file(dir),
+        name: path.basename(dir),
+        index: 0,
+      } as vscode.WorkspaceFolder,
+      relativePath: '.structmap/snapshot/x.md',
+    };
+    store.writeSnapshotForTree(target, result.tree, undefined);
+    assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
   });
 });
