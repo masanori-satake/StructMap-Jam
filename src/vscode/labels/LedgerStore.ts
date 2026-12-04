@@ -448,12 +448,13 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
 
   /**
    * Rewrites the stored anchor of every pin whose node survived a
-   * re-parenting (an ancestor heading was added or removed, so the
-   * node moved but did not disappear) to the node's current anchor,
+   * re-parenting (an ancestor heading was removed, so the node
+   * moved but did not disappear) to the node's current anchor,
    * following the lenient resolution. Returns true when any pin was
    * re-anchored. The label, owner, status and note are untouched:
    * the pin is the same pin, only its anchor is refreshed — this is
-   * not a label reissue.
+   * not a label reissue. Called only from the save-time settlement,
+   * never while editing (see getNodePins).
    */
   private followReparentedPins(ledger: LabelLedger, root: StructNode): boolean {
     const resolutions = resolvePinsLenient(ledger, root);
@@ -474,14 +475,16 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   /**
    * PinDecorationSource implementation used by the tree provider:
    * resolves the document's pins against the freshly parsed tree and
-   * returns them keyed by node. Resolution is lenient: a pin whose
-   * node was re-parented follows it to its current anchor (the
-   * ledger is saved when an anchor was refreshed). Pins are NEVER
-   * retired here — while the user is editing, an unresolvable anchor
-   * may be a transient state (a heading cut and not yet pasted back,
-   * a deletion about to be undone), so the pin simply does not
-   * decorate any node until it resolves again. Retirement is
-   * decided at save time (retireUnresolvablePinsOnSave).
+   * returns them keyed by node. Resolution is lenient — a pin whose
+   * node was re-parented is shown on the node it followed to — but
+   * this method never writes the ledger: while the user is editing,
+   * both retirement and re-anchoring stay undecided, because the
+   * stored anchor is what an undo restores the pin from. If the
+   * deletion is undone, the original anchor matches exactly again
+   * and the pin is back with no ledger change at all; the follow is
+   * only persisted at save time (retireUnresolvablePinsOnSave),
+   * together with the retirement decision. A pin that resolves
+   * neither way simply decorates no node until it resolves again.
    */
   public getNodePins(
     document: vscode.TextDocument,
@@ -494,14 +497,6 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     const ledger = this.loadLedger(target);
     if (!ledger) {
       return undefined;
-    }
-    if (this.followReparentedPins(ledger, root)) {
-      try {
-        this.saveLedger(target, ledger);
-      } catch {
-        // Keep the in-memory re-anchoring even if the save fails;
-        // the next successful save persists it.
-      }
     }
     const resolutions = resolvePinsLenient(ledger, root);
     const pinByLabel = new Map(ledger.pins.map((pin) => [pin.label, pin]));
@@ -517,11 +512,13 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
 
   /**
    * Save-time retirement: invoked when a document is saved, with a
-   * tree parsed from the saved content. Pins whose anchors resolve
-   * (exactly, or leniently after a re-parenting) survive; the rest
-   * have genuinely lost their target in the saved document and are
-   * retired, as before. Because retirement only happens here, an
-   * edit that is undone before saving never retires anything, and
+   * tree parsed from the saved content. This is the one place where
+   * editing-time pin outcomes are settled: pins whose nodes were
+   * re-parented are first followed and their refreshed anchors
+   * persisted, then pins that resolve neither exactly nor leniently
+   * — they have genuinely lost their target in the saved document —
+   * are retired, as before. Because both happen only here, an edit
+   * that is undone before saving changes nothing in the ledger, and
    * undoing restores the pins together with the text.
    * Returns the pins that were retired.
    */

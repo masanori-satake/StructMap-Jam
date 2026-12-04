@@ -100,20 +100,43 @@ suite('退役: 再親子化への追随と保存時退役', () => {
     );
   });
 
-  test('新しい親見出しの挿入: 配下に入ったノードのピンが追随すること', () => {
+  test('新しい親見出しの挿入では追随しないこと（対象自身の改名と区別できないため）', () => {
+    // 祖先が増える方向の付け替えは、「ピン対象自身が改名され、同名の子が
+    // その配下に残った」場合と木だけからは区別できない。改名は追随対象に
+    // しない原則のため、この方向は未解決のままにする。
     const before = ['## X', '', '## Y', ''].join('\n');
     const ledger = createLedger(FILE, 'markdown');
     pinAll(ledger, parseRoot(before), [['X'], ['Y']]);
     const afterRoot = parseRoot(['# P', '', '## X', '', '## Y', ''].join('\n'));
-    const resolutions = resolvePinsLenient(ledger, afterRoot);
-    assert.strictEqual(resolutions.get('A')?.node.name, 'X');
-    assert.strictEqual(resolutions.get('A')?.reanchored, true);
-    assert.deepStrictEqual(resolutions.get('A')?.pathTail, ['P', 'X']);
-    assert.strictEqual(resolutions.get('B')?.node.name, 'Y');
     assert.deepStrictEqual(
-      findUnresolvablePinsLenient(ledger, afterRoot),
-      []
+      findUnresolvablePinsLenient(ledger, afterRoot).map((pin) => pin.label),
+      ['A', 'B']
     );
+  });
+
+  test('同名の子を持つ親の改名: 親のピンが既存の子へ付け替わらないこと', () => {
+    // # X / ## X で親だけをピン留めし、親を Y へ改名する。旧アンカー [X] は
+    // 子の [Y, X] と接尾辞関係にあるが、これは対象自身の改名であり、
+    // 子への追随として扱ってはならない。
+    const before = ['# X', '', '## X', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['X', 0]]);
+    const afterRoot = parseRoot(['# Y', '', '## X', ''].join('\n'));
+    const pin = ledger.pins[0];
+    assert.strictEqual(resolvePinTargetLenient(afterRoot, pin), undefined);
+  });
+
+  test('親の削除: 生存した子へのピンは繰り上がった子へ追随すること', () => {
+    // # X / ## X で子だけをピン留めし、親を消す。子は [X] へ繰り上がり、
+    // ピンはその子へ一意に追随する。
+    const before = ['# X', '', '## X', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['X', 1]]);
+    const afterRoot = parseRoot(['## X', ''].join('\n'));
+    const resolution = resolvePinTargetLenient(afterRoot, ledger.pins[0]);
+    assert.ok(resolution);
+    assert.strictEqual(resolution?.reanchored, true);
+    assert.deepStrictEqual(resolution?.pathTail, ['X']);
   });
 
   test('ピンしたノード自体の改名は追随せず、退役対象になること', () => {
@@ -127,18 +150,21 @@ suite('退役: 再親子化への追随と保存時退役', () => {
     );
   });
 
-  test('曖昧な追随候補がある場合は誤って付け替えず、未解決のままにすること', () => {
-    // P 配下の X へのピンに対し、繰り上がった [X] と、別枝の配下に入った
-    // [Q, P, X] の両方が距離1の候補になる形では、どちらか一方へ
-    // 勝手に付け替えず未解決のままにする。
-    const before = ['# P', '', '## X', ''].join('\n');
+  test('同名ノードの母集団が合体する場合は occurrence を引き継がず、未解決のままにすること', () => {
+    // ## X / # P / ## X で、P 配下の X だけをピン留めする。P を消すと
+    // 2つの X が [X] の母集団に合体する。ピンの occurrence は旧母集団
+    // ([P, X]) の中での番号であり、合体後のどちらの X が対象かは
+    // 特定できないため、追随しない（誤った X へ付け替えない）。
+    const before = ['## X', '', '# P', '', '## X', ''].join('\n');
     const ledger = createLedger(FILE, 'markdown');
-    pinAll(ledger, parseRoot(before), [['X']]);
-    const afterRoot = parseRoot(
-      ['# X', '', '# Q', '', '## P', '', '### X', ''].join('\n')
-    );
+    pinAll(ledger, parseRoot(before), [['X', 1]]);
+    const afterRoot = parseRoot(['## X', '', '## X', ''].join('\n'));
     const pin = ledger.pins[0];
     assert.strictEqual(resolvePinTargetLenient(afterRoot, pin), undefined);
+    assert.deepStrictEqual(
+      findUnresolvablePinsLenient(ledger, afterRoot).map((p) => p.label),
+      ['A']
+    );
   });
 
   test('同名兄弟の削除: occurrence の範囲を超えたピンだけが退役対象になること', () => {

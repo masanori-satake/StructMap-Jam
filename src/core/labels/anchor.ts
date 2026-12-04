@@ -194,19 +194,30 @@ function isSuffixOf(shorter: string[], longer: string[]): boolean {
 
 /**
  * Resolves a pin's target, tolerating re-parenting: when a heading
- * above the pinned node is deleted (or a new one is inserted above
- * it), the node itself survives but its path gains or loses the
- * ancestor segments, so the exact anchor no longer matches even
- * though the pinned item is still there. Deleting one heading must
- * retire only that heading's own pin, so resolution falls back to a
- * suffix match: a pinnable node whose anchor tail is a suffix of
- * the pin's tail (ancestors dropped) or has the pin's tail as a
- * suffix (ancestors added). The fallback is deliberately strict:
- * the closest candidates (fewest segments added or dropped) must
- * all share one single anchor tail, and the pin's occurrence must
- * exist within that group — anything ambiguous stays unresolvable
- * rather than attaching the pin to a possibly wrong node. A rename
- * of the pinned node itself has no suffix relation and stays
+ * above the pinned node is deleted, the node itself survives but
+ * its path loses the ancestor segments, so the exact anchor no
+ * longer matches even though the pinned item is still there.
+ * Deleting one heading must retire only that heading's own pin, so
+ * resolution falls back to a suffix match: a pinnable node whose
+ * anchor tail is a proper suffix of the pin's tail (ancestors
+ * dropped). The fallback is deliberately narrow:
+ *
+ * - Only the ancestors-dropped direction is followed. The reverse
+ *   (ancestors added — a new heading inserted above the node) is
+ *   indistinguishable from renaming the pinned node itself while a
+ *   same-named descendant exists (the pin on a renamed `# X` would
+ *   land on its child `## X`), and a rename of the target must
+ *   never be followed, so that direction stays unresolvable.
+ * - The closest candidate must be a single node. When several
+ *   nodes share the candidate tail — e.g. two same-named headings
+ *   that used to live under different parents merge into one
+ *   anchor group once a parent is deleted — the pin's occurrence
+ *   was counted within its old group and cannot identify which
+ *   merged node was the target, so the pin is not carried over.
+ *
+ * Anything that fails these checks stays unresolvable rather than
+ * attaching the pin to a possibly wrong node. A rename of the
+ * pinned node itself has no suffix relation and stays
  * unresolvable, as before.
  */
 export function resolvePinTargetLenient(
@@ -235,17 +246,13 @@ export function resolvePinTargetLenient(
   let best: AnchorEntry[] = [];
   for (const entry of entries) {
     const candidate = entry.pathTail;
-    if (candidate.length === tail.length) {
+    if (candidate.length >= tail.length) {
       continue;
     }
-    const related =
-      candidate.length < tail.length
-        ? isSuffixOf(candidate, tail)
-        : isSuffixOf(tail, candidate);
-    if (!related) {
+    if (!isSuffixOf(candidate, tail)) {
       continue;
     }
-    const distance = Math.abs(candidate.length - tail.length);
+    const distance = tail.length - candidate.length;
     if (distance < bestDistance) {
       bestDistance = distance;
       best = [entry];
@@ -253,17 +260,10 @@ export function resolvePinTargetLenient(
       best.push(entry);
     }
   }
-  if (best.length === 0) {
+  if (best.length !== 1) {
     return undefined;
   }
-  const distinctTails = new Set(best.map((entry) => JSON.stringify(entry.pathTail)));
-  if (distinctTails.size !== 1) {
-    return undefined;
-  }
-  const target = best.find((entry) => entry.occurrence === pin.occurrence);
-  if (!target) {
-    return undefined;
-  }
+  const target = best[0];
   return {
     node: target.node,
     reanchored: true,

@@ -336,30 +336,31 @@ suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
   test('deleting a parent heading retires nothing while editing; child pins follow to their promoted nodes', () => {
     const byNode = store.getNodePins(document, rootOf(parentDeleted));
     assert.ok(byNode);
-    // P のピンだけが付かず、X・Y・Q のピンは残る。
+    // P のピンだけが付かず、X・Y・Q のピンは繰り上がったノードに付く。
     assert.strictEqual(byNode.size, 3);
     const labels = [...byNode.values()].map((pin) => pin.label).sort();
     assert.deepStrictEqual(labels, ['B', 'C', 'D']);
 
-    // 台帳側でもピンは4つとも残り、X・Y のアンカーは繰り上がったパスへ
-    // 書き換わっている（ラベルの再利用ではなく同じピンの追随）。
+    // 編集中は台帳を一切書き換えない: ピンは4つとも残り、アンカーも
+    // 元のままである。追随は表示だけであり、確定は保存時に行う
+    // （だからこそ Undo で本文が戻ればピンはそのまま復活する）。
     const ledger = store.getLedger(document);
     assert.ok(ledger);
     assert.strictEqual(ledger.pins.length, 4);
     assert.deepStrictEqual(ledger.retired, []);
     assert.deepStrictEqual(
       ledger.pins.find((p) => p.label === 'B')?.path,
-      ['doc.md', 'X']
+      ['doc.md', 'P', 'X']
     );
     assert.deepStrictEqual(
       ledger.pins.find((p) => p.label === 'C')?.path,
-      ['doc.md', 'Y']
+      ['doc.md', 'P', 'Y']
     );
   });
 
   test('undoing the deletion restores every pin, including the deleted heading\u2019s own', () => {
     // 削除後の状態で一度解決し（ピンは消えていない）、その後 Undo で
-    // 原文に戻すと、全ピンが元のノードに再び付く。
+    // 原文に戻すと、元アンカーがそのまま完全一致して全ピンが戻る。
     store.getNodePins(document, rootOf(parentDeleted));
     const byNode = store.getNodePins(document, rootOf(original));
     assert.ok(byNode);
@@ -374,7 +375,7 @@ suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
     );
   });
 
-  test('saving with the parent heading gone retires only the parent\u2019s pin', () => {
+  test('saving with the parent heading gone retires only the parent\u2019s pin and persists the followed anchors', () => {
     const root = rootOf(parentDeleted);
     const retired = store.retireUnresolvablePinsOnSave(document, root);
     assert.deepStrictEqual(
@@ -390,6 +391,16 @@ suite('Pin layer: heading deletion, re-parenting and undo (Markdown)', () => {
     assert.deepStrictEqual(
       ledger.retired.map((r) => r.label),
       ['A']
+    );
+    // 保存の確定時に、追随したピンのアンカーが現在位置へ書き換わる
+    // （ラベルの再利用ではなく、同じピンのアンカー更新）。
+    assert.deepStrictEqual(
+      ledger.pins.find((p) => p.label === 'B')?.path,
+      ['doc.md', 'X']
+    );
+    assert.deepStrictEqual(
+      ledger.pins.find((p) => p.label === 'C')?.path,
+      ['doc.md', 'Y']
     );
   });
 });
