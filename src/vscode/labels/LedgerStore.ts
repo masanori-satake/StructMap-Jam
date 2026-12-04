@@ -13,8 +13,8 @@ import {
   PinOwner,
   removePin as removePinFromLedger,
   renderSnapshot,
-  resolvePins,
-  retireUnresolvablePins,
+  resolvePinsLenient,
+  retireUnresolvablePinsLenient,
   serializeLedger,
 } from '../../core/labels';
 import { StructNode, StructTree } from '../../core';
@@ -170,6 +170,16 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   private refreshHandler: (() => void) | undefined;
   private pendingRetiredLabels: string[] = [];
   private retiredTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Ledger file paths whose in-memory state is ahead of the file
+   * on disk because a save failed. The cached ledger object keeps
+   * the mutations, so without this record a later save-time
+   * settlement would see nothing new to write (anchors already
+   * match, nothing left to retire) and skip the write forever;
+   * membership here makes the next settlement retry it. Cleared by
+   * every successful saveLedger, whichever operation performed it.
+   */
+  private readonly unsavedLedgerPaths = new Set<string>();
 
   constructor(
     private readonly resolveTarget: WorkspaceTargetResolver = defaultTargetResolver
@@ -295,6 +305,7 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     this.ensureGitignore(target);
     fs.writeFileSync(filePath, serializeLedger(ledger), 'utf8');
     this.cache.set(filePath, { status: 'loaded', ledger });
+    this.unsavedLedgerPaths.delete(filePath);
   }
 
   private ensureGitignore(target: LedgerTarget): void {
@@ -447,11 +458,44 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   }
 
   /**
+   * Rewrites the stored anchor of every pin whose node survived a
+   * re-parenting (an ancestor heading was removed, so the node
+   * moved but did not disappear) to the node's current anchor,
+   * following the lenient resolution. Returns true when any pin was
+   * re-anchored. The label, owner, status and note are untouched:
+   * the pin is the same pin, only its anchor is refreshed — this is
+   * not a label reissue. Called only from the save-time settlement,
+   * never while editing (see getNodePins).
+   */
+  private followReparentedPins(ledger: LabelLedger, root: StructNode): boolean {
+    const resolutions = resolvePinsLenient(ledger, root);
+    const now = new Date().toISOString();
+    let changed = false;
+    for (const pin of ledger.pins) {
+      const resolution = resolutions.get(pin.label);
+      if (resolution && resolution.reanchored) {
+        pin.path = [pin.path[0], ...resolution.pathTail];
+        pin.occurrence = resolution.occurrence;
+        pin.updatedAt = now;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /**
    * PinDecorationSource implementation used by the tree provider:
    * resolves the document's pins against the freshly parsed tree and
-   * returns them keyed by node. Pins whose anchors no longer resolve
-   * are retired (ledger saved, notification queued) as a side effect,
-   * per the retirement rule.
+   * returns them keyed by node. Resolution is lenient — a pin whose
+   * node was re-parented is shown on the node it followed to — but
+   * this method never writes the ledger: while the user is editing,
+   * both retirement and re-anchoring stay undecided, because the
+   * stored anchor is what an undo restores the pin from. If the
+   * deletion is undone, the original anchor matches exactly again
+   * and the pin is back with no ledger change at all; the follow is
+   * only persisted at save time (retireUnresolvablePinsOnSave),
+   * together with the retirement decision. A pin that resolves
+   * neither way simply decorates no node until it resolves again.
    */
   public getNodePins(
     document: vscode.TextDocument,
@@ -465,26 +509,61 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     if (!ledger) {
       return undefined;
     }
-    const retired = retireUnresolvablePins(ledger, root);
-    if (retired.length > 0) {
-      try {
-        this.saveLedger(target, ledger);
-      } catch {
-        // Keep the in-memory retirement even if the save fails; the
-        // next successful save persists it.
-      }
-      this.queueRetiredNotification(retired.map((pin) => pin.label));
-    }
-    const resolved = resolvePins(ledger, root);
+    const resolutions = resolvePinsLenient(ledger, root);
     const pinByLabel = new Map(ledger.pins.map((pin) => [pin.label, pin]));
     const byNode = new Map<StructNode, LabelPin>();
-    for (const [label, node] of resolved) {
+    for (const [label, resolution] of resolutions) {
       const pin = pinByLabel.get(label);
       if (pin) {
-        byNode.set(node, pin);
+        byNode.set(resolution.node, pin);
       }
     }
     return byNode;
+  }
+
+  /**
+   * Save-time retirement: invoked when a document is saved, with a
+   * tree parsed from the saved content. This is the one place where
+   * editing-time pin outcomes are settled: pins whose nodes were
+   * re-parented are first followed and their refreshed anchors
+   * persisted, then pins that resolve neither exactly nor leniently
+   * — they have genuinely lost their target in the saved document —
+   * are retired, as before. Because both happen only here, an edit
+   * that is undone before saving changes nothing in the ledger, and
+   * undoing restores the pins together with the text.
+   * Returns the pins that were retired.
+   */
+  public retireUnresolvablePinsOnSave(
+    document: vscode.TextDocument,
+    root: StructNode
+  ): LabelPin[] {
+    const target = this.resolveTarget(document);
+    if (!target) {
+      return [];
+    }
+    const ledger = this.loadLedger(target);
+    if (!ledger) {
+      return [];
+    }
+    const followed = this.followReparentedPins(ledger, root);
+    const retired = retireUnresolvablePinsLenient(ledger, root);
+    const filePath = this.ledgerFilePath(target);
+    if (followed || retired.length > 0 || this.unsavedLedgerPaths.has(filePath)) {
+      try {
+        this.saveLedger(target, ledger);
+      } catch {
+        // Keep the in-memory outcome even if the save fails, and
+        // record the debt: the cached ledger already carries the
+        // mutations, so only this record makes the next settlement
+        // retry the write instead of concluding there is nothing
+        // new to persist.
+        this.unsavedLedgerPaths.add(filePath);
+      }
+    }
+    if (retired.length > 0) {
+      this.queueRetiredNotification(retired.map((pin) => pin.label));
+    }
+    return retired;
   }
 
   /**
@@ -562,9 +641,9 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   }
 
   /**
-   * Retirement notices are debounced: while the user is editing,
-   * several refreshes may retire pins, and they are reported in a
-   * single information message once things settle.
+   * Retirement notices are debounced: several saves in quick
+   * succession may retire pins, and they are reported in a single
+   * information message once things settle.
    */
   private queueRetiredNotification(labels: string[]): void {
     this.pendingRetiredLabels.push(...labels);
