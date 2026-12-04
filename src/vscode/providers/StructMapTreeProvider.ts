@@ -352,6 +352,14 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     }
     this.pinStore.setRefreshHandler(() => this.refresh());
     this.pinStore.startWatching();
+    // A tree may already have been built before this point: VS Code
+    // can query a view that is visible at startup while activate()
+    // is still running, and editor/workspace state may not have
+    // settled yet, so that first build could resolve no pins (the
+    // tree then showed the file without any pin until the user
+    // pressed Refresh). Rebuild once with the pin layer live so the
+    // pins are there from the start.
+    this.refresh();
     return this.pinStore;
   }
 

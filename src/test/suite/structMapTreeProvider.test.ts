@@ -291,6 +291,20 @@ suite('StructMapTreeProvider Test Suite', () => {
     provider.refresh();
   });
 
+  test('activatePinLayer fires a tree refresh so a tree built during activation is rebuilt with pins', (done) => {
+    // 回帰 (2.0.11): VS Code 再起動直後、最初に構築されたツリーに
+    // ピンが表示されず、「最新の情報に更新」を押すと現れた。ピン層の
+    // 有効化が終わった時点で一度再構築し、起動時の競合でピンなしに
+    // 構築されたツリーを取り替える。
+    const provider = new StructMapTreeProvider(service, () => undefined);
+    provider.onDidChangeTreeData(() => {
+      done();
+    });
+    const store = provider.activatePinLayer();
+    assert.ok(store, 'the default pin source is a real ledger store');
+    store.dispose();
+  });
+
   test('getParent returns parent StructTreeItem or undefined', () => {
     const mockEditor = createMockEditor(
       'config.yaml',
