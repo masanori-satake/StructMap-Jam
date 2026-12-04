@@ -2,6 +2,14 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.13] - 2026-12-05
+
+### 修正 (Fixed)
+- **Snapshots no longer multiply: the extension's own working folder is no longer a pin or snapshot target.** A snapshot is a Markdown file inside the workspace, and displaying one in the editor made the extension publish a snapshot of the snapshot, so `.structmap/snapshot/` filled with nested copies the more the files were browsed. Files under the workspace root's `.structmap/` folder — ledgers, snapshots, ops — are the pin layer's own bookkeeping: target resolution now excludes them, and the snapshot write itself refuses such a target (the ops processor publishes snapshots for explicit targets, bypassing resolution). The tree still displays those files as before; only the ledger writes stop. Snapshots already multiplied are not deleted automatically and can be removed by hand.
+- **スナップショットが増殖しないようにしました。拡張機能自身の作業フォルダを、ピンとスナップショットの対象から外しています。** スナップショットはワークスペース内にある Markdown ファイルのため、エディタで表示すると「スナップショットのスナップショット」が作られ、眺めるたびに `.structmap/snapshot/` の中身が入れ子に増えていました。ワークスペースルートの `.structmap/` 配下のファイル（台帳・スナップショット・ops）はピン層自身の管理用ファイルです。台帳ターゲットの解決で除外し、スナップショットの書き込み自体でも対象として拒否します（ops の処理は解決を経由せず対象を直接指定してスナップショットを書くため）。ツリー表示そのものは従来どおりで、止まるのは台帳への書き込みだけです。既に増殖してしまったファイルは自動では消さず、手で削除できます。
+- **The tree now opens with the top level expanded, so a file switch no longer starts from a fully collapsed tree.** Every displayed file began folded up, forcing an Expand All press after each switch — yet expanding everything is slow on large files. The root's direct children now start expanded, so the level directly under the top level is visible from the start, while deeper levels stay collapsed. This is only the initial state: expansion is keyed on the anchor-derived item ids, so what you open or close by hand while editing is preserved across rebuilds exactly as before.
+- **ツリーの初期状態でトップレベルの直下まで開くようにし、ファイル切り替えのたびに畳まれた状態から始まらないようにしました。** 表示するファイルを切り替えるとツリーは毎回畳まれていて、そのつど「すべて展開」を押す必要がありました。かといって全展開は大きいファイルでは時間がかかります。今後はルートの子要素が最初から展開され、トップレベルの直下の階層までが見えた状態で始まります。深い階層は畳んだままです。これはあくまで初期状態で、展開状態はアンカー由来の項目 ID で保持されるため、編集中に手で開閉した状態は従来どおり再構築をまたいで保たれます。
+
 ## [2.0.12] - 2026-12-05
 
 ### 修正 (Fixed)

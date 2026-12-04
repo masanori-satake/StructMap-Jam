@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { StructMapService } from '../../core';
 import { StructMapTreeProvider, StructTreeItem } from '../../vscode/providers/StructMapTreeProvider';
+import { ViewStateManager } from '../../vscode/state/ViewState';
 
 suite('StructMapTreeProvider Test Suite', () => {
   const service = new StructMapService();
@@ -360,5 +361,75 @@ suite('StructMapTreeProvider .env value masking (2026-11-22 audit)', () => {
     assert.ok(keyItem);
     assert.strictEqual(keyItem.description, '••••••');
     assert.notStrictEqual(keyItem.description, 'supersecretvalue');
+  });
+});
+
+suite('StructMapTreeProvider initial expansion (2.0.13)', () => {
+  const service = new StructMapService();
+
+  function createMockEditor(fileName: string, content: string): vscode.TextEditor {
+    return {
+      document: {
+        fileName,
+        getText: () => content,
+      } as vscode.TextDocument,
+    } as vscode.TextEditor;
+  }
+
+  test('root children start expanded and deeper levels start collapsed (Markdown)', () => {
+    const mockEditor = createMockEditor('doc.md', '# A\n## B\n### C\nbody');
+    const provider = new StructMapTreeProvider(service, () => mockEditor);
+    const rootItem = (provider.getChildren() as StructTreeItem[])[0];
+
+    const level1 = provider.getChildren(rootItem) as StructTreeItem[];
+    const aItem = level1.find((c) => c.node?.name === 'A');
+    assert.ok(aItem);
+    assert.strictEqual(
+      aItem.collapsibleState,
+      vscode.TreeItemCollapsibleState.Expanded
+    );
+
+    const level2 = provider.getChildren(aItem) as StructTreeItem[];
+    const bItem = level2.find((c) => c.node?.name === 'B');
+    assert.ok(bItem);
+    assert.strictEqual(
+      bItem.collapsibleState,
+      vscode.TreeItemCollapsibleState.Collapsed
+    );
+  });
+
+  test('top-level items start expanded when the root is hidden (JSON)', () => {
+    const viewStateManager = {
+      getState: () => ({
+        showTypes: true,
+        showRoot: false,
+        treeStyle: 'unicode' as const,
+      }),
+    } as unknown as ViewStateManager;
+    const mockEditor = createMockEditor(
+      'data.json',
+      '{"outer": {"inner": {"leaf": 1}}, "plain": 2}'
+    );
+    const provider = new StructMapTreeProvider(
+      service,
+      () => mockEditor,
+      viewStateManager
+    );
+
+    const top = provider.getChildren() as StructTreeItem[];
+    const outer = top.find((c) => c.node?.name === 'outer');
+    assert.ok(outer);
+    assert.strictEqual(
+      outer.collapsibleState,
+      vscode.TreeItemCollapsibleState.Expanded
+    );
+
+    const level2 = provider.getChildren(outer) as StructTreeItem[];
+    const inner = level2.find((c) => c.node?.name === 'inner');
+    assert.ok(inner);
+    assert.strictEqual(
+      inner.collapsibleState,
+      vscode.TreeItemCollapsibleState.Collapsed
+    );
   });
 });

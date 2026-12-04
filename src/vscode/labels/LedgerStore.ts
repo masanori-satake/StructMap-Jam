@@ -32,6 +32,19 @@ export interface LedgerTarget {
 }
 
 /**
+ * Whether a workspace-relative path points into the extension's own
+ * working folder (`.structmap` at the workspace root). Files there —
+ * ledgers, snapshots, ops — are the pin layer's own bookkeeping,
+ * never pin or snapshot targets: a snapshot is a Markdown file
+ * inside the workspace, so without this exclusion, displaying one
+ * publishes a snapshot of the snapshot and the folder's contents
+ * multiply with every browse.
+ */
+export function isStructMapInternalPath(relativePath: string): boolean {
+  return relativePath === '.structmap' || relativePath.startsWith('.structmap/');
+}
+
+/**
  * Resolves the ledger target for a document, or undefined when the
  * pin layer does not apply (no URI, non-file scheme, or the file is
  * not inside any workspace folder).
@@ -187,9 +200,21 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
    */
   private readonly unsavedLedgers = new Map<string, LabelLedger>();
 
-  constructor(
-    private readonly resolveTarget: WorkspaceTargetResolver = defaultTargetResolver
-  ) {}
+  private readonly resolveTarget: WorkspaceTargetResolver;
+
+  constructor(resolveTarget: WorkspaceTargetResolver = defaultTargetResolver) {
+    // The extension's own working folder is never a target, no
+    // matter what the underlying resolver returns: every document
+    // based operation (pins, decorations, snapshots, save-time
+    // retirement) funnels through this wrapper, so files under
+    // `.structmap/` are excluded in this one place.
+    this.resolveTarget = (document) => {
+      const target = resolveTarget(document);
+      return target && !isStructMapInternalPath(target.relativePath)
+        ? target
+        : undefined;
+    };
+  }
 
   /**
    * Sets the callback invoked when a ledger file changes externally
@@ -607,6 +632,13 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     ledger: LabelLedger | undefined
   ): void {
     if (!this.live) {
+      return;
+    }
+    // Snapshots are also written for explicit targets (the ops
+    // processor publishes the target file's snapshot directly),
+    // which bypass the resolver's exclusion: never publish a
+    // snapshot of the working folder itself.
+    if (isStructMapInternalPath(target.relativePath)) {
       return;
     }
     const filePath = this.snapshotFilePath(target);
