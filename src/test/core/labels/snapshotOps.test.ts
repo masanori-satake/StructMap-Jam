@@ -108,6 +108,27 @@ suite('Snapshot rendering', () => {
     assert.ok(text.includes('- C: anchor-gone (2026-12-03T00:00:00.000Z)'));
   });
 
+  test('wraps the tree in a code fence so a Markdown preview keeps its shape', () => {
+    const text = renderSnapshot(buildTree(), undefined, {
+      file: 'sample.md',
+      generatedAt: '2026-12-03T02:00:00.000Z'
+    });
+    assert.ok(text.includes('## Tree\n\n```\nsample.md\n├─ Content (Markdown)'));
+    assert.ok(text.includes('└─ [50 .. 999]\n```\n\n## Pins'));
+  });
+
+  test('lengthens the fence past the longest backtick run inside the tree', () => {
+    const fencey = node('```js とは', ['sample.md', '```js とは'], 'section');
+    const root = node('sample.md', ['sample.md'], 'root', [fencey]);
+    const text = renderSnapshot(
+      { sourceFormat: 'markdown', root },
+      undefined,
+      { file: 'sample.md', generatedAt: '2026-12-03T02:00:00.000Z' }
+    );
+    // The node name holds a 3-backtick run, so the fence needs 4.
+    assert.ok(text.includes('````\nsample.md\n└─ ```js とは\n````'));
+  });
+
   test('renders a tree without a ledger (no pins yet)', () => {
     const tree = buildTree();
     const text = renderSnapshot(tree, undefined, {
