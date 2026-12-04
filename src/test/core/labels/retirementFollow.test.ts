@@ -232,6 +232,55 @@ suite('退役: 再親子化への追随と保存時退役', () => {
     assert.strictEqual(ledger.pins.length, 2);
   });
 
+  test('親見出しの削除（前に同レベルの見出しがある場合）: 子のピンは前の見出し配下へ付け替わって追随すること', () => {
+    // README 型の構成: # T の下に ## A / ## B / ## C が並び、B の子に
+    // ### X / ### Y がいる。## B を消すと、Markdown では X と Y は
+    // 繰り上がるのではなく直前の ## A の配下に付く（付け替え）。
+    // ピンは付け替わった先へ追随し、退役するのは B のピンだけ。
+    const before = ['# T', '', '## A', '', '## B', '', '### X', '', '### Y', '', '## C', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['A'], ['B'], ['X'], ['Y'], ['C']]);
+    const afterRoot = parseRoot(['# T', '', '## A', '', '### X', '', '### Y', '', '## C', ''].join('\n'));
+
+    const resolutions = resolvePinsLenient(ledger, afterRoot);
+    // ラベルは pinAll の順に A, B, C(X), D(Y), E(C)。
+    assert.strictEqual(resolutions.get('A')?.node.name, 'A');
+    assert.strictEqual(resolutions.get('A')?.reanchored, false);
+    assert.strictEqual(resolutions.has('B'), false);
+    assert.strictEqual(resolutions.get('C')?.node.name, 'X');
+    assert.strictEqual(resolutions.get('C')?.reanchored, true);
+    assert.deepStrictEqual(resolutions.get('C')?.pathTail, ['T', 'A', 'X']);
+    assert.strictEqual(resolutions.get('D')?.node.name, 'Y');
+    assert.strictEqual(resolutions.get('D')?.reanchored, true);
+    assert.deepStrictEqual(resolutions.get('D')?.pathTail, ['T', 'A', 'Y']);
+    assert.strictEqual(resolutions.get('E')?.node.name, 'C');
+    assert.strictEqual(resolutions.get('E')?.reanchored, false);
+
+    const retired = retireUnresolvablePinsLenient(ledger, afterRoot, T0);
+    assert.deepStrictEqual(
+      retired.map((pin) => pin.label),
+      ['B']
+    );
+    assert.deepStrictEqual(
+      ledger.pins.map((pin) => pin.label),
+      ['A', 'C', 'D', 'E']
+    );
+  });
+
+  test('生存するノードの親見出しの改名: 子のピンは改名後の親へ追随すること', () => {
+    // 親の削除による付け替えと、親自身の改名は、木だけからは区別
+    // できない。対象ノード自身が生存している以上、子のピンは親の
+    // 新しい名前へ追随する（対象自身の改名は従来どおり追随しない）。
+    const before = ['# P', '', '## X', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['X']]);
+    const afterRoot = parseRoot(['# Q', '', '## X', ''].join('\n'));
+    const resolution = resolvePinTargetLenient(afterRoot, ledger.pins[0]);
+    assert.ok(resolution);
+    assert.strictEqual(resolution?.reanchored, true);
+    assert.deepStrictEqual(resolution?.pathTail, ['Q', 'X']);
+  });
+
   test('Frontmatter 付き: 見出しを消しても後続のピンは残ること', () => {
     const before = ['---', 'title: t', '---', '# A', '', '# B', '', '# C', ''].join('\n');
     const ledger = createLedger(FILE, 'markdown');
