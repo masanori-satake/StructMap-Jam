@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.9] - 2026-12-04
+
+### 修正 (Fixed)
+- **A failed ledger save can no longer strand a file's pins in an unreadable ledger.** When the save-time settlement — the pass that persists anchor follows and retires pins whose targets are gone — failed to write the ledger file, the partial JSON it left behind was the only state on disk. Once the file watcher invalidated the in-memory cache, the next settlement could not load the ledger at all and returned early, before reaching the retry that had been recorded for exactly that failure, so the settled outcome was never written and the file's pins stayed unreadable. The store now keeps the unsaved ledger itself, not just its path: loads consult the kept ledger before the disk, so the pins stay readable, and the next settlement retries the write from it. A regression test drives the whole path — a settlement save forced to fail (the ledger path replaced by a directory, which fails even as root, where permission-based failures cannot be simulated), a truncated JSON left in its place, and a simulated cache invalidation — and verifies that the pins stay readable and the retry restores the ledger file. All pre-existing tests pass unmodified.
+- **台帳の保存に失敗しても、そのファイルのピンが読めないまま残ることがないようにしました。** 保存時処理（ピンの追随と、対象が消えたピンの退役を確定させる処理）が台帳ファイルへの書き込みに失敗すると、不完全な JSON だけがディスクに残りました。その後、ファイル監視がメモリ上のキャッシュを無効化すると、次回の保存時処理は台帳をまったく読み込めず、まさにその失敗のために記録していた再試行に到達する前に終了していたため、確定済みの内容が二度と書き込まれず、そのファイルのピンは読めないまま残りました。今後は、未保存の台帳をパスだけでなく内容ごと保持し、読み込みではディスクより先に保持中の台帳を参照します。ピンは読める状態が保たれ、次回の保存時処理がその内容から書き込みを再試行します。回帰テストでは、保存の失敗（台帳の場所をディレクトリに置き換える方法で再現しています。権限不足による失敗は root 実行では模倣できませんが、この方法は root でも失敗します）、不完全な JSON の残置、キャッシュ無効化の模倣までを通しで再現し、ピンが読み続けられることと、再試行で台帳ファイルが回復することを検証しています。既存テストはすべて無変更で通過しています。
+
 ## [2.0.8] - 2026-12-04
 
 ### 修正 (Fixed)

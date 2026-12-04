@@ -171,15 +171,21 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   private pendingRetiredLabels: string[] = [];
   private retiredTimer: ReturnType<typeof setTimeout> | undefined;
   /**
-   * Ledger file paths whose in-memory state is ahead of the file
-   * on disk because a save failed. The cached ledger object keeps
-   * the mutations, so without this record a later save-time
-   * settlement would see nothing new to write (anchors already
-   * match, nothing left to retire) and skip the write forever;
-   * membership here makes the next settlement retry it. Cleared by
-   * every successful saveLedger, whichever operation performed it.
+   * Ledgers whose in-memory state is ahead of the file on disk
+   * because a save failed, keyed by ledger file path. The ledger
+   * object itself is kept, not just its path: the failed write can
+   * leave the file on disk unreadable (a partial JSON), and when
+   * the watcher then invalidates the cache, that file can no
+   * longer supply the state — this record is the only remaining
+   * copy of the outcome the settlement had already decided
+   * (anchor follows and retirements). Loads consult it before
+   * the disk (see loadLedgerState), so the pins stay readable
+   * and the next settlement retries the write from it, instead
+   * of concluding there is nothing new to persist and skipping
+   * the write forever. Cleared by every successful saveLedger,
+   * whichever operation performed it.
    */
-  private readonly unsavedLedgerPaths = new Set<string>();
+  private readonly unsavedLedgers = new Map<string, LabelLedger>();
 
   constructor(
     private readonly resolveTarget: WorkspaceTargetResolver = defaultTargetResolver
@@ -252,7 +258,18 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
       return cached;
     }
     let state: LedgerLoadState;
-    if (!fs.existsSync(filePath)) {
+    const unsaved = this.unsavedLedgers.get(filePath);
+    if (unsaved) {
+      // A save of this ledger failed earlier and the file on disk
+      // may be the incomplete remains of that write; the kept
+      // ledger is the newest state and the only readable copy, so
+      // it wins over the disk until a save succeeds. Without this,
+      // a cache invalidation after a failed write made the load
+      // report the ledger unreadable, and every caller — the
+      // save-time settlement included — stopped before ever
+      // retrying the pending write.
+      state = { status: 'loaded', ledger: unsaved };
+    } else if (!fs.existsSync(filePath)) {
       state = { status: 'absent' };
     } else {
       // A ledger file exists, so the `.structmap` folder does
@@ -305,7 +322,7 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     this.ensureGitignore(target);
     fs.writeFileSync(filePath, serializeLedger(ledger), 'utf8');
     this.cache.set(filePath, { status: 'loaded', ledger });
-    this.unsavedLedgerPaths.delete(filePath);
+    this.unsavedLedgers.delete(filePath);
   }
 
   private ensureGitignore(target: LedgerTarget): void {
@@ -548,16 +565,18 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     const followed = this.followReparentedPins(ledger, root);
     const retired = retireUnresolvablePinsLenient(ledger, root);
     const filePath = this.ledgerFilePath(target);
-    if (followed || retired.length > 0 || this.unsavedLedgerPaths.has(filePath)) {
+    if (followed || retired.length > 0 || this.unsavedLedgers.has(filePath)) {
       try {
         this.saveLedger(target, ledger);
       } catch {
         // Keep the in-memory outcome even if the save fails, and
-        // record the debt: the cached ledger already carries the
-        // mutations, so only this record makes the next settlement
-        // retry the write instead of concluding there is nothing
-        // new to persist.
-        this.unsavedLedgerPaths.add(filePath);
+        // record the debt together with the ledger itself: the
+        // cached copy alone is not enough, because the watcher
+        // invalidates the cache when the failed write surfaces as
+        // a file event, and the file the write left behind may be
+        // unreadable. The record is what lets the next settlement
+        // load the state back (loadLedgerState) and retry.
+        this.unsavedLedgers.set(filePath, ledger);
       }
     }
     if (retired.length > 0) {
