@@ -139,6 +139,52 @@ suite('退役: 再親子化への追随と保存時退役', () => {
     assert.deepStrictEqual(resolution?.pathTail, ['X']);
   });
 
+  test('途中の祖先だけを消した場合も、生存するノードへ追随すること', () => {
+    // # P / ## Q / ### X の Q だけを消すと、X は [P, Q, X] から [P, X] へ
+    // 移る。消えたのは祖先 Q だけであり、X のピンは追随する。
+    const before = ['# P', '', '## Q', '', '### X', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['X']]);
+    const afterRoot = parseRoot(['# P', '', '### X', ''].join('\n'));
+    const resolution = resolvePinTargetLenient(afterRoot, ledger.pins[0]);
+    assert.ok(resolution);
+    assert.strictEqual(resolution?.reanchored, true);
+    assert.deepStrictEqual(resolution?.pathTail, ['P', 'X']);
+  });
+
+  test('ピン対象自身を消し、同名ノードが別に残る場合は付け替わらないこと', () => {
+    // # P / ## X / # X で P 配下の X だけをピン留めし、その X を消す。
+    // 残った別ノード X の [X] は旧アンカー [P, X] の一意な候補に見えるが、
+    // 祖先 P はまだ存在しており、消えたのは対象自身であるため追随しない。
+    const before = ['# P', '', '## X', '', '# X', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['X', 0]]);
+    const afterRoot = parseRoot(['# P', '', '# X', ''].join('\n'));
+    const pin = ledger.pins[0];
+    assert.strictEqual(resolvePinTargetLenient(afterRoot, pin), undefined);
+    assert.deepStrictEqual(
+      findUnresolvablePinsLenient(ledger, afterRoot).map((p) => p.label),
+      ['A']
+    );
+  });
+
+  test('同名の親子にピンがあり親を消すと、子のピンは衝突で退役しないこと', () => {
+    // # X (ピンA) / ## X (ピンB) で親だけを消す。子は [X] へ繰り上がり、
+    // 表示の主張は完全一致の A が勝つが、B の対象ノードは生存している
+    // ため、B は退役対象にもならない（退役判定はピン単独の解決で決める）。
+    const before = ['# X', '', '## X', ''].join('\n');
+    const ledger = createLedger(FILE, 'markdown');
+    pinAll(ledger, parseRoot(before), [['X', 0], ['X', 1]]);
+    const afterRoot = parseRoot(['## X', ''].join('\n'));
+    const resolutions = resolvePinsLenient(ledger, afterRoot);
+    assert.strictEqual(resolutions.has('A'), true);
+    assert.strictEqual(resolutions.has('B'), false);
+    assert.deepStrictEqual(findUnresolvablePinsLenient(ledger, afterRoot), []);
+    const retired = retireUnresolvablePinsLenient(ledger, afterRoot, T0);
+    assert.deepStrictEqual(retired, []);
+    assert.strictEqual(ledger.pins.length, 2);
+  });
+
   test('ピンしたノード自体の改名は追随せず、退役対象になること', () => {
     const before = ['# P', '', '## X', ''].join('\n');
     const ledger = createLedger(FILE, 'markdown');

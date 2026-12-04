@@ -178,18 +178,64 @@ function collectAnchorEntries(root: StructNode): AnchorEntry[] {
   return entries;
 }
 
-/** Whether `shorter` is a suffix of `longer` (segment-wise). */
-function isSuffixOf(shorter: string[], longer: string[]): boolean {
-  if (shorter.length > longer.length) {
-    return false;
+/**
+ * Decides whether an entry's node can be a pin's node after
+ * ancestor headings above it were deleted, and if so returns how
+ * many ancestor segments of the pin's tail were dropped to reach
+ * the entry's tail. The entry's tail must be the pin's tail with
+ * only ancestor segments removed — order preserved, and the node's
+ * own name (the last segment) intact — and every removed ancestor
+ * must actually be gone: if a node still sits at a removed
+ * ancestor's path (and it is neither the candidate itself nor one
+ * of its current ancestors, which is how a promoted child refills
+ * its deleted parent's place), then the pin's node did not move
+ * out from under that ancestor by the ancestor's deletion — the
+ * pinned node itself may have been the thing deleted, with a
+ * same-named node surviving elsewhere — so the candidate does not
+ * count. Returns undefined for non-candidates.
+ */
+function followDeletions(
+  entry: AnchorEntry,
+  tail: string[],
+  tailsPresent: Set<string>
+): number | undefined {
+  const candidate = entry.pathTail;
+  if (candidate.length >= tail.length) {
+    return undefined;
   }
-  const offset = longer.length - shorter.length;
-  for (let i = 0; i < shorter.length; i++) {
-    if (shorter[i] !== longer[offset + i]) {
-      return false;
+  if (candidate[candidate.length - 1] !== tail[tail.length - 1]) {
+    return undefined;
+  }
+  // Match the candidate against the pin's tail from the end;
+  // tail positions the match skips are the removed ancestors. The
+  // last position always matches (the names are equal), so the
+  // node's own segment is never among the removed ones.
+  const removed: number[] = [];
+  let j = candidate.length - 1;
+  for (let i = tail.length - 1; i >= 0; i--) {
+    if (j >= 0 && candidate[j] === tail[i]) {
+      j--;
+    } else {
+      removed.push(i);
     }
   }
-  return true;
+  if (j >= 0) {
+    return undefined;
+  }
+  // Path tails of the candidate itself and of its current
+  // ancestors: a removed ancestor's path refilled from within this
+  // chain is a promotion, not a surviving ancestor.
+  const ownChain = new Set<string>();
+  for (let k = 1; k <= candidate.length; k++) {
+    ownChain.add(JSON.stringify(candidate.slice(0, k)));
+  }
+  for (const d of removed) {
+    const prefix = JSON.stringify(tail.slice(0, d + 1));
+    if (tailsPresent.has(prefix) && !ownChain.has(prefix)) {
+      return undefined;
+    }
+  }
+  return removed.length;
 }
 
 /**
@@ -198,9 +244,8 @@ function isSuffixOf(shorter: string[], longer: string[]): boolean {
  * its path loses the ancestor segments, so the exact anchor no
  * longer matches even though the pinned item is still there.
  * Deleting one heading must retire only that heading's own pin, so
- * resolution falls back to a suffix match: a pinnable node whose
- * anchor tail is a proper suffix of the pin's tail (ancestors
- * dropped). The fallback is deliberately narrow:
+ * resolution falls back to following the node across the deletion
+ * (see followDeletions). The fallback is deliberately narrow:
  *
  * - Only the ancestors-dropped direction is followed. The reverse
  *   (ancestors added — a new heading inserted above the node) is
@@ -209,15 +254,15 @@ function isSuffixOf(shorter: string[], longer: string[]): boolean {
  *   land on its child `## X`), and a rename of the target must
  *   never be followed, so that direction stays unresolvable.
  * - The closest candidate must be a single node. When several
- *   nodes share the candidate tail — e.g. two same-named headings
- *   that used to live under different parents merge into one
- *   anchor group once a parent is deleted — the pin's occurrence
- *   was counted within its old group and cannot identify which
- *   merged node was the target, so the pin is not carried over.
+ *   nodes qualify — e.g. two same-named headings that used to live
+ *   under different parents merge into one anchor group once a
+ *   parent is deleted — the pin's occurrence was counted within
+ *   its old group and cannot identify which merged node was the
+ *   target, so the pin is not carried over.
  *
  * Anything that fails these checks stays unresolvable rather than
  * attaching the pin to a possibly wrong node. A rename of the
- * pinned node itself has no suffix relation and stays
+ * pinned node itself changes its last segment and stays
  * unresolvable, as before.
  */
 export function resolvePinTargetLenient(
@@ -227,7 +272,7 @@ export function resolvePinTargetLenient(
   const tail = anchorTail(pin.path);
   if (tail.length === 0) {
     // A file-only anchor names no pinnable node (the root is not a
-    // pin target); never let the suffix fallback attach it to an
+    // pin target); never let the follow fallback attach it to an
     // arbitrary top-level node.
     return undefined;
   }
@@ -242,21 +287,18 @@ export function resolvePinTargetLenient(
       };
     }
   }
-  let bestDistance = Number.POSITIVE_INFINITY;
+  const tailsPresent = new Set(entries.map((entry) => JSON.stringify(entry.pathTail)));
+  let bestDeletions = Number.POSITIVE_INFINITY;
   let best: AnchorEntry[] = [];
   for (const entry of entries) {
-    const candidate = entry.pathTail;
-    if (candidate.length >= tail.length) {
+    const deletions = followDeletions(entry, tail, tailsPresent);
+    if (deletions === undefined) {
       continue;
     }
-    if (!isSuffixOf(candidate, tail)) {
-      continue;
-    }
-    const distance = tail.length - candidate.length;
-    if (distance < bestDistance) {
-      bestDistance = distance;
+    if (deletions < bestDeletions) {
+      bestDeletions = deletions;
       best = [entry];
-    } else if (distance === bestDistance) {
+    } else if (deletions === bestDeletions) {
       best.push(entry);
     }
   }
@@ -275,11 +317,14 @@ export function resolvePinTargetLenient(
 /**
  * Resolves every active pin leniently (see resolvePinTargetLenient).
  * Returns a map from label to the resolution; pins that resolve
- * neither exactly nor through the re-parenting fallback are absent.
+ * neither exactly nor through the re-parenting follow are absent.
  * When two pins claim the same node — possible after a re-parenting,
  * where a followed pin lands on a node another pin anchors exactly —
  * the exact anchor wins and the followed claim is dropped, so a node
- * never carries two pins in the result.
+ * never carries two pins in the result. The drop is display-only:
+ * retirement (findUnresolvablePinsLenient) judges each pin on its
+ * own resolution, so a shadowed pin is not retired over a collision
+ * it may not have lost.
  */
 export function resolvePinsLenient(
   ledger: LabelLedger,
@@ -314,13 +359,21 @@ export function resolvePinsLenient(
 
 /**
  * Pins that resolve neither exactly nor through the re-parenting
- * fallback. These — and only these — are retirement candidates:
+ * follow. These — and only these — are retirement candidates:
  * a pin whose node was merely re-parented still resolves leniently
- * and must not retire.
+ * and must not retire. Each pin is judged on its own resolution,
+ * deliberately not on the collision-filtered resolvePinsLenient
+ * map: when a deleted parent and its same-named child both carried
+ * pins, the promoted child lands exactly on the parent's old
+ * anchor, so the child's pin loses the display claim to the
+ * parent's pin — but the child's node survived, and retiring its
+ * pin over that collision would repeat the very data loss the
+ * follow exists to prevent. A shadowed pin keeps its stored
+ * anchor; it displays again if the tree ever separates the two
+ * anchors, and the human can always remove it explicitly.
  */
 export function findUnresolvablePinsLenient(ledger: LabelLedger, root: StructNode): LabelPin[] {
-  const resolved = resolvePinsLenient(ledger, root);
-  return ledger.pins.filter((pin) => !resolved.has(pin.label));
+  return ledger.pins.filter((pin) => resolvePinTargetLenient(root, pin) === undefined);
 }
 
 /**

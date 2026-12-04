@@ -170,6 +170,16 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
   private refreshHandler: (() => void) | undefined;
   private pendingRetiredLabels: string[] = [];
   private retiredTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Ledger file paths whose in-memory state is ahead of the file
+   * on disk because a save failed. The cached ledger object keeps
+   * the mutations, so without this record a later save-time
+   * settlement would see nothing new to write (anchors already
+   * match, nothing left to retire) and skip the write forever;
+   * membership here makes the next settlement retry it. Cleared by
+   * every successful saveLedger, whichever operation performed it.
+   */
+  private readonly unsavedLedgerPaths = new Set<string>();
 
   constructor(
     private readonly resolveTarget: WorkspaceTargetResolver = defaultTargetResolver
@@ -295,6 +305,7 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     this.ensureGitignore(target);
     fs.writeFileSync(filePath, serializeLedger(ledger), 'utf8');
     this.cache.set(filePath, { status: 'loaded', ledger });
+    this.unsavedLedgerPaths.delete(filePath);
   }
 
   private ensureGitignore(target: LedgerTarget): void {
@@ -536,12 +547,17 @@ export class LedgerStore implements PinDecorationSource, vscode.Disposable {
     }
     const followed = this.followReparentedPins(ledger, root);
     const retired = retireUnresolvablePinsLenient(ledger, root);
-    if (followed || retired.length > 0) {
+    const filePath = this.ledgerFilePath(target);
+    if (followed || retired.length > 0 || this.unsavedLedgerPaths.has(filePath)) {
       try {
         this.saveLedger(target, ledger);
       } catch {
-        // Keep the in-memory outcome even if the save fails; the
-        // next successful save persists it.
+        // Keep the in-memory outcome even if the save fails, and
+        // record the debt: the cached ledger already carries the
+        // mutations, so only this record makes the next settlement
+        // retry the write instead of concluding there is nothing
+        // new to persist.
+        this.unsavedLedgerPaths.add(filePath);
       }
     }
     if (retired.length > 0) {
