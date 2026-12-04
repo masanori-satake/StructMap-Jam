@@ -142,10 +142,28 @@ export function renderSnapshot(
   if (rootPin) {
     rootLine += pinSuffix(rootPin);
   }
-  lines.push(rootLine);
+  // The tree is a preformatted diagram: without a fence, a Markdown
+  // preview collapses its line breaks and the shape is lost. The
+  // fence is also a hard boundary for the values escaped into the
+  // tree lines — a node name cannot break out of the block. The
+  // fence length is chosen from the content: one more backtick
+  // than the longest backtick run inside the tree, so a node name
+  // that itself contains backtick runs (a heading about code
+  // fences, say) can never close the block early.
+  const treeLines: string[] = [rootLine];
   if (tree.root.children && tree.root.children.length > 0) {
-    renderChildren(tree.root.children, '', pinByNode, lines);
+    renderChildren(tree.root.children, '', pinByNode, treeLines);
   }
+  let longestRun = 0;
+  for (const treeLine of treeLines) {
+    for (const run of treeLine.match(/`+/g) ?? []) {
+      longestRun = Math.max(longestRun, run.length);
+    }
+  }
+  const fence = '`'.repeat(Math.max(3, longestRun + 1));
+  lines.push(fence);
+  lines.push(...treeLines);
+  lines.push(fence);
 
   lines.push('');
   lines.push('## Pins');

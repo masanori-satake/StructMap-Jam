@@ -170,6 +170,17 @@ export class StructTreeItem extends vscode.TreeItem {
    * working after the provider has moved on to a newer parse.
    */
   public pinAnchorMap?: WeakMap<StructNode, PinAnchor>;
+  /**
+   * Resolved pins of the parse generation this item belongs to,
+   * carried for the same reason as pinAnchorMap: child items
+   * created on expansion must resolve their pins against the
+   * parse their own node objects came from. The provider's latest
+   * pin table is keyed by the newest parse's node objects, so
+   * matching an older item's nodes against it silently misses
+   * every pin — the tree then renders without pins until a
+   * refresh happens to rebuild every level from one parse.
+   */
+  public pinMap?: Map<StructNode, LabelPin>;
 
   /**
    * Constructs a StructTreeItem for a StructNode.
@@ -522,7 +533,16 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     } else {
       item.id = `path:${JSON.stringify(node.path)}`;
     }
-    const pin = this.nodePins?.get(node);
+    // Resolve the pin from the item's own parse generation, like
+    // the anchor above: the parent item's table when there is one,
+    // the just-built tree's table for root items. Looking the node
+    // up in the provider's latest table instead misses whenever a
+    // newer root build has replaced the parse since the parent
+    // item was created — which interleaved builds at startup and
+    // around editor switches do routinely.
+    const pinMap = parent?.pinMap ?? this.nodePins;
+    item.pinMap = pinMap;
+    const pin = pinMap?.get(node);
     if (pin) {
       item.applyPin(pin);
     } else if (node.nodeType === 'root' || node.isRange) {

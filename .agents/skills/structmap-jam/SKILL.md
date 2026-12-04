@@ -23,11 +23,13 @@ For each structured file the user works with, the extension writes a snapshot to
 
 ## Tree
 
+```
 spec.md
 ├─ [A] Content (Markdown) (pin: human, open)
 │     note: Please rework this section
 ├─ [B] Frontmatter (YAML) (pin: agent, open)
 └─ Design : object
+```
 
 ## Pins
 
@@ -43,7 +45,7 @@ spec.md
 How to read it:
 
 - **Freshness**: compare `Source modified` with the source file's current modification time, and `Generated` with now. The extension regenerates the snapshot whenever the tree is rebuilt (edits, pin changes, applied operations). If the source file is newer than the snapshot, the snapshot may be stale: say so instead of acting on it, and re-read it after the extension catches up.
-- **Tree**: a pin shows as a `[A]` prefix on its node, with a `(pin: <owner>, <status>)` suffix. A `note:` line under a node is that pin's note — the reason it was pinned. Node names for objects, arrays, and values carry a ` : <type>` suffix for readability; that suffix is display only, not part of the name.
+- **Tree**: the diagram sits in a fenced code block under the heading (the fence is one backtick longer than any backtick run inside the tree, so node names cannot close it early). A pin shows as a `[A]` prefix on its node, with a `(pin: <owner>, <status>)` suffix. A `note:` line under a node is that pin's note — the reason it was pinned. Node names for objects, arrays, and values carry a ` : <type>` suffix for readability; that suffix is display only, not part of the name.
 - **Statuses**: `open` is an active pin. `resolvedDeclared` means you declared the pin handled earlier; the pin itself stays until the human removes it.
 - **Pins section**: every active pin with its full anchor — `path` (a JSON array whose first element is the workspace-relative file path) and `occurrence` (which node, when several share the same path). This is the exact data you copy into operations. A pin marked `(anchor not found in the current tree)` no longer resolves; do not act on it.
 - **Retired labels**: labels whose node disappeared (for example through an edit). A retired label is never reused within the same file. Do not refer to retired labels as if they still pointed at something.

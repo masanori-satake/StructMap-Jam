@@ -2,6 +2,14 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.12] - 2026-12-05
+
+### 修正 (Fixed)
+- **Pins no longer vanish from the tree at startup or after switching files — this is the actual cause of the symptom 2.0.11 tried to fix.** The diagnostic build's log proved that every tree build after startup DID resolve all pins (the editor's pin wash was visible too); the pins were lost later, when VS Code asked for the children of an item built from an earlier parse. Pin resolution was keyed by node object, and each rebuild parses the document into fresh node objects, so a child item looked its node up in the newest parse's pin table and silently found nothing — the whole subtree rendered without pins until a refresh happened to rebuild every level from a single parse. Items now carry the pin table of their own parse generation (the same treatment pin anchors already had), and child items resolve against their parent item's table. A regression test reproduces the interleaving: two root builds, then children requested from the first build's items.
+- **起動直後やファイル切り替えの後にピンがツリーから消える問題を、本当の原因から修正しました（2.0.11 で直したつもりだった症状です）。** 診断版のログで、起動後のすべてのツリー構築がピンを正しく解決していたこと（エディタ側のピンの色付けも表示されていました）が分かりました。ピンが消えたのはその後で、VS Code が「前の解析で作られた項目」の子を要求したときでした。ピンの解決はノードのオブジェクトそのものをキーにしていましたが、再構築のたびに文書は新しいノードへ解析し直されます。そのため子項目は、最新解析のピン表で自分のノードを探して静かに見つけ損ね、サブツリー全体がピンなしで描かれていました。手動の「最新の情報に更新」で直って見えたのは、全階層がたまたま1回の解析から作り直された場合だけです。今後は、各項目が自分の解析世代のピン表を持つようにしました（ピンのアンカーでは既に採っていた方式です）。子項目は親項目の表で解決します。2回のルート構築の後に1回目の項目から子を要求する、という重なり方を再現する回帰テストを追加しました。
+- **The snapshot's tree diagram is now wrapped in a code fence, so a Markdown preview no longer collapses it into run-on lines.** The fence length is chosen from the content — one more backtick than the longest backtick run inside the tree — so a node name that itself contains backtick runs cannot close the block early. The bundled skill's snapshot description was updated to match.
+- **スナップショットの樹形図をコードブロックで囲むようにし、Markdown プレビューで行がつながって見えることがないようにしました。** フェンスの長さは内容に合わせて決めます。ツリー内にあるバッククォートの最長連続より1個多くするため、ノード名自体にバッククォートの連続が含まれていても、ブロックが途中で閉じることはありません。同梱スキルのスナップショットの説明も合わせて更新しました。
+
 ## [2.0.11] - 2026-12-05
 
 ### 修正 (Fixed)

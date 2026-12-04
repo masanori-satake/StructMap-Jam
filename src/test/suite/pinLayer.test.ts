@@ -783,3 +783,68 @@ suite('Pin layer: pin commands', () => {
     }
   });
 });
+
+suite('Pin layer: pins survive interleaved parses', () => {
+  test('child items built from an older parse still show their pins after a newer root build', () => {
+    const dir = makeTempDir();
+    try {
+      const fsPath = path.join(dir, 'doc.md');
+      const content = ['# Title', '', '## Alpha', '', '## Beta', ''].join('\n');
+      fs.writeFileSync(fsPath, content, 'utf8');
+      const document = createFileDocument(fsPath, content);
+      const store = new LedgerStore(resolverFor(dir));
+      const created = store.addPin(
+        document,
+        ['Title', 'Beta'],
+        0,
+        'human',
+        'markdown'
+      );
+      assert.ok(created);
+
+      const service = new StructMapService();
+      const mockEditor = { document } as unknown as vscode.TextEditor;
+      const provider = new StructMapTreeProvider(
+        service,
+        () => mockEditor,
+        undefined,
+        store
+      );
+
+      // First root build: the top item is the root; the pinned H2
+      // items are created later, when VS Code asks for the items
+      // along the path down to them.
+      const top1 = provider.getChildren() as StructTreeItem[];
+      assert.strictEqual(top1.length, 1);
+      // A second root build (activation refresh, an editor switch
+      // and back, the view becoming visible...) replaces the parse:
+      // the provider's pin table now keys fresh node objects.
+      const top2 = provider.getChildren() as StructTreeItem[];
+      assert.strictEqual(top2.length, 1);
+
+      // VS Code may still hold items from the FIRST build and ask
+      // for their children only now. Those children belong to the
+      // first parse; their pins must resolve against that
+      // generation, not the provider's newest one.
+      const title1 = provider.getChildren(top1[0]) as StructTreeItem[];
+      assert.strictEqual(title1.length, 1);
+      const children = provider.getChildren(title1[0]) as StructTreeItem[];
+      const beta = children.find((item) => item.node?.name === 'Beta');
+      assert.ok(beta);
+      assert.strictEqual(beta.pin?.label, created.label);
+      assert.ok(
+        typeof beta.label === 'string' &&
+          beta.label.startsWith(`[${created.label}] `)
+      );
+
+      // Same for the second build's items, for completeness.
+      const title2 = provider.getChildren(top2[0]) as StructTreeItem[];
+      const children2 = provider.getChildren(title2[0]) as StructTreeItem[];
+      const beta2 = children2.find((item) => item.node?.name === 'Beta');
+      assert.strictEqual(beta2?.pin?.label, created.label);
+      store.dispose();
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+});
