@@ -287,6 +287,87 @@ suite('Pin layer: LedgerStore against a temp workspace', () => {
     assert.strictEqual(third?.label, 'C');
   });
 
+  test('a failed settlement save is retried after cache invalidation, from the kept ledger', () => {
+    // 回帰 (2.0.9): 保存時処理の書き込みが失敗し、不完全な JSON が
+    // 台帳ファイルに残った状態でファイル変更通知がキャッシュを
+    // 無効化すると、次回の保存時処理は loadLedger の undefined で
+    // 早期終了し、未保存分の再試行条件に到達しなかった。その結果、
+    // 未保存の変更 (追随・退役) は二度と書き込まれず、そのファイル
+    // のピンは読めないまま残った。
+    store.addPin(document, ['a'], 0, 'human', 'json');
+    store.addPin(document, ['missing'], 0, 'human', 'json');
+    const result = service.build(filePath, content);
+    assert.ok('tree' in result);
+    if (!('tree' in result)) {
+      return;
+    }
+    const ledgerPath = path.join(
+      dir,
+      '.structmap',
+      'labels',
+      ledgerFileNameFor('data.json')
+    );
+
+    // 保存を失敗させる。台帳ファイルの場所をディレクトリに置き
+    // 換えると writeFileSync が EISDIR で失敗する。これは root
+    // 実行でも再現できる (権限不足は root では模倣できない)。
+    fs.rmSync(ledgerPath);
+    fs.mkdirSync(ledgerPath);
+    const retired = store.retireUnresolvablePinsOnSave(
+      document,
+      result.tree.root
+    );
+    assert.deepStrictEqual(
+      retired.map((p) => p.label),
+      ['B']
+    );
+
+    // 失敗した書き込みが残した不完全な JSON と、ファイル変更
+    // 通知によるキャッシュ無効化を再現する (onFileEvent の状態
+    // への効果は cache.delete のみ)。
+    fs.rmSync(ledgerPath, { recursive: true, force: true });
+    fs.writeFileSync(
+      ledgerPath,
+      '{"file":"data.json","pins":[{"label":"A"',
+      'utf8'
+    );
+    (store as unknown as { cache: Map<string, unknown> }).cache.delete(
+      ledgerPath
+    );
+
+    // 保持された未保存の内容から、ピンは読み直せる。
+    const ledger = store.getLedger(document);
+    assert.ok(ledger, '未保存の台帳が読み直せるはず');
+    assert.deepStrictEqual(
+      ledger.pins.map((p) => p.label),
+      ['A']
+    );
+    assert.deepStrictEqual(
+      ledger.retired.map((r) => r.label),
+      ['B']
+    );
+
+    // 次回の保存時処理で書き込みが再試行され、台帳ファイルが
+    // 退役済みの内容で回復する。
+    const retiredAgain = store.retireUnresolvablePinsOnSave(
+      document,
+      result.tree.root
+    );
+    assert.deepStrictEqual(retiredAgain, []);
+    const onDisk = readLedgerFile() as unknown as {
+      pins: Array<{ label: string }>;
+      retired: Array<{ label: string }>;
+    };
+    assert.deepStrictEqual(
+      onDisk.pins.map((p) => p.label),
+      ['A']
+    );
+    assert.deepStrictEqual(
+      onDisk.retired.map((r) => r.label),
+      ['B']
+    );
+  });
+
   test('documents outside the resolved workspace get no pins and no writes', () => {
     const outside = createFileDocument(
       path.join(os.tmpdir(), 'elsewhere.json'),
