@@ -2,6 +2,12 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.14] - 2026-12-08
+
+### 追加 (Added)
+- **Search keywords and the license field were added to the extension manifest.** The Marketplace listing now carries keywords (structure, outline, tree, markdown, json, yaml, pins, agent, and more) so the extension is easier to find, and `package.json` now declares `"license": "MIT"`, matching the bundled LICENSE file. No behaviour changes.
+- **拡張機能マニフェストに検索用キーワードとライセンス項目を追加しました。** Marketplace の掲載にキーワード（structure、outline、tree、markdown、json、yaml、pins、agent など）が付き、見つけやすくなりました。あわせて、同梱の LICENSE ファイルに合わせて `package.json` に `"license": "MIT"` を明記しました。動作の変更はありません。
+
 ## [2.0.13] - 2026-12-05
 
 ### 修正 (Fixed)
