@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.15",
+  "version": "2.0.16",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "license": "MIT",
@@ -157,49 +157,49 @@
     "menus": {
       "view/title": [
         {
-          "command": "structmap-solo.copyTree",
+          "command": "structmap-solo.updateSkills",
           "when": "view == structmap-solo.view",
-          "group": "navigation@1"
-        },
-        {
-          "command": "structmap-solo.copyVisibleTree",
-          "when": "view == structmap-solo.view",
-          "group": "navigation@1.5"
-        },
-        {
-          "command": "structmap-solo.expandAll",
-          "when": "view == structmap-solo.view",
-          "group": "navigation@2"
-        },
-        {
-          "command": "structmap-solo.collapseAll",
-          "when": "view == structmap-solo.view",
-          "group": "navigation@3"
-        },
-        {
-          "command": "structmap-solo.toggleTypes",
-          "when": "view == structmap-solo.view",
-          "group": "navigation@4"
+          "group": "navigation@0"
         },
         {
           "command": "structmap-solo.toggleTreeStyle",
           "when": "view == structmap-solo.view",
-          "group": "navigation@5"
+          "group": "navigation@1"
         },
         {
           "command": "structmap-solo.toggleRoot",
           "when": "view == structmap-solo.view",
+          "group": "navigation@2"
+        },
+        {
+          "command": "structmap-solo.toggleTypes",
+          "when": "view == structmap-solo.view",
+          "group": "navigation@3"
+        },
+        {
+          "command": "structmap-solo.copyTree",
+          "when": "view == structmap-solo.view",
+          "group": "navigation@4"
+        },
+        {
+          "command": "structmap-solo.copyVisibleTree",
+          "when": "view == structmap-solo.view",
+          "group": "navigation@5"
+        },
+        {
+          "command": "structmap-solo.expandAll",
+          "when": "view == structmap-solo.view",
           "group": "navigation@6"
         },
         {
-          "command": "structmap-solo.refresh",
+          "command": "structmap-solo.collapseAll",
           "when": "view == structmap-solo.view",
           "group": "navigation@7"
         },
         {
-          "command": "structmap-solo.updateSkills",
+          "command": "structmap-solo.refresh",
           "when": "view == structmap-solo.view",
-          "group": "navigation@0"
+          "group": "navigation@8"
         }
       ],
       "view/item/context": [
