@@ -135,7 +135,7 @@ classDiagram
 
 | ParseErrorCode | 説明・発生条件 | UI表示ラベル (l10n対応) |
 | :--- | :--- | :--- |
-| `FILE_TOO_LARGE` | 設定上限 (`structMap.maxFileSizeMB`) を超過した場合 | File Too Large |
+| `FILE_TOO_LARGE` | 設定上限 (`structmap.maxFileSizeMB`) を超過した場合 | File Too Large |
 | `EMPTY_FILE` | ファイルが空または空白のみの場合 | Empty File |
 | `UNSUPPORTED_FORMAT` | サポート外の拡張子の場合 | Unsupported Format |
 | `JSON_PARSE_ERROR` | `JSON.parse` 構文エラー発生時 | JSON Parse Error |

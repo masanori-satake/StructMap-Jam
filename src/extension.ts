@@ -24,7 +24,7 @@ export function activate(context: vscode.ExtensionContext): void {
     viewStateManager
   );
 
-  const treeView = vscode.window.createTreeView('structmap-solo.view', {
+  const treeView = vscode.window.createTreeView('structmap.view', {
     treeDataProvider,
   });
 
@@ -129,7 +129,7 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       cancelPendingRefresh();
-      const config = vscode.workspace.getConfiguration('structMap', editor.document.uri);
+      const config = vscode.workspace.getConfiguration('structmap', editor.document.uri);
       if (!config.get<boolean>('autoRefresh', true)) {
         // The tree keeps showing the previous document. Do not record
         // the new document as the target either, so that a later editor
@@ -151,7 +151,7 @@ export function activate(context: vscode.ExtensionContext): void {
         // Forgetting the retained document always happens, but the
         // automatic redraw follows the autoRefresh setting, as with
         // editor changes and edits.
-        const config = vscode.workspace.getConfiguration('structMap', document.uri);
+        const config = vscode.workspace.getConfiguration('structmap', document.uri);
         if (!config.get<boolean>('autoRefresh', true)) {
           return;
         }
@@ -165,7 +165,7 @@ export function activate(context: vscode.ExtensionContext): void {
         e.document === treeDataProvider.getTargetDocument();
       if (isTargetDocument) {
         cancelPendingRefresh();
-        const config = vscode.workspace.getConfiguration('structMap', e.document.uri);
+        const config = vscode.workspace.getConfiguration('structmap', e.document.uri);
         if (!config.get<boolean>('autoRefresh', true)) {
           return;
         }
@@ -174,7 +174,7 @@ export function activate(context: vscode.ExtensionContext): void {
           if (
             (e.document === vscode.window.activeTextEditor?.document ||
               e.document === treeDataProvider.getTargetDocument()) &&
-            vscode.workspace.getConfiguration('structMap', e.document.uri)
+            vscode.workspace.getConfiguration('structmap', e.document.uri)
               .get<boolean>('autoRefresh', true)
           ) {
             treeDataProvider.refresh();

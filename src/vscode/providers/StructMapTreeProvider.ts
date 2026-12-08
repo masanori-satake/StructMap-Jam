@@ -203,7 +203,7 @@ export class StructTreeItem extends vscode.TreeItem {
       if (typeof tooltipOrViewState === 'string') {
         this.tooltip = tooltipOrViewState;
       }
-      this.contextValue = 'structMapErrorItem';
+      this.contextValue = 'structmap.errorItem';
     } else {
       const node = nodeOrLabel;
       const viewState = (typeof tooltipOrViewState === 'object' && tooltipOrViewState)
@@ -229,7 +229,7 @@ export class StructTreeItem extends vscode.TreeItem {
       this.isError = false;
       this.parent = parent;
       this.iconPath = getIconForNodeType(node.nodeType);
-      this.contextValue = 'structMapNodeItem';
+      this.contextValue = 'structmap.nodeItem';
 
       if (node.value !== undefined && node.nodeType !== 'root') {
         // .env values are usually secrets (API keys, passwords): never show
@@ -241,7 +241,7 @@ export class StructTreeItem extends vscode.TreeItem {
 
       // Command for jump to node in active editor
       this.command = {
-        command: 'structmap-solo.jumpToNode',
+        command: 'structmap.jumpToNode',
         title: 'Jump to Node',
         arguments: [this.node],
       };
@@ -269,7 +269,7 @@ export class StructTreeItem extends vscode.TreeItem {
     this.iconPath = new vscode.ThemeIcon(
       pin.status === 'resolvedDeclared' ? 'check' : 'bookmark'
     );
-    this.contextValue = 'structMapPinnedNodeItem';
+    this.contextValue = 'structmap.pinnedNodeItem';
 
     const tooltipLines: string[] = [
       t('Pin {0}', pin.label) + (pin.owner === 'agent' ? ` ${t('(by agent)')}` : ''),
@@ -563,7 +563,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
     if (pin) {
       item.applyPin(pin);
     } else if (node.nodeType === 'root' || node.isRange) {
-      item.contextValue = 'structMapUnpinnableNodeItem';
+      item.contextValue = 'structmap.unpinnableNodeItem';
     }
     return item;
   }
@@ -589,7 +589,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
    */
   private buildParseResult(document: vscode.TextDocument) {
     const config = vscode.workspace?.getConfiguration
-      ? vscode.workspace.getConfiguration('structMap', document.uri)
+      ? vscode.workspace.getConfiguration('structmap', document.uri)
       : undefined;
     const maxFileSizeMB = clampMaxFileSizeMB(config ? config.get<number>('maxFileSizeMB', 5) : 5);
     const maxArrayItems = clampMaxArrayItems(config ? config.get<number>('maxArrayItems', 50) : 50);

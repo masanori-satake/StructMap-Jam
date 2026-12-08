@@ -26,7 +26,7 @@ export function updateTypesSupportedContext(
   structMapService: StructMapService
 ): Thenable<unknown> {
   const customMappings = editor && editor.document
-    ? vscode.workspace.getConfiguration('structMap', editor.document.uri).get<Record<string, string>>('customMappings')
+    ? vscode.workspace.getConfiguration('structmap', editor.document.uri).get<Record<string, string>>('customMappings')
     : undefined;
   const isSupported =
     editor && editor.document
@@ -34,7 +34,7 @@ export function updateTypesSupportedContext(
       : false;
   return vscode.commands.executeCommand(
     'setContext',
-    'structmap-solo.typesSupported',
+    'structmap.typesSupported',
     isSupported
   );
 }
@@ -57,7 +57,7 @@ function getStructMapConfig(documentUri?: vscode.Uri): {
   customMappings?: Record<string, string>;
 } {
   const config = vscode.workspace?.getConfiguration
-    ? vscode.workspace.getConfiguration('structMap', documentUri)
+    ? vscode.workspace.getConfiguration('structmap', documentUri)
     : undefined;
   const maxFileSizeMB = clampMaxFileSizeMB(config ? config.get<number>('maxFileSizeMB', 5) : 5);
   const maxArrayItems = clampMaxArrayItems(config ? config.get<number>('maxArrayItems', 50) : 50);
@@ -99,7 +99,7 @@ export function registerCommands(
   let pinDecorations: PinDecorationManager | undefined;
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('structmap-solo.copyTree', async () => {
+    vscode.commands.registerCommand('structmap.copyTree', async () => {
       const document = resolveTargetDocument(treeDataProvider);
       if (!document) {
         vscode.window.showWarningMessage(
@@ -132,7 +132,7 @@ export function registerCommands(
       );
     }),
 
-    vscode.commands.registerCommand('structmap-solo.copyVisibleTree', async () => {
+    vscode.commands.registerCommand('structmap.copyVisibleTree', async () => {
       const document = resolveTargetDocument(treeDataProvider);
       if (!document) {
         vscode.window.showWarningMessage(
@@ -170,7 +170,7 @@ export function registerCommands(
       );
     }),
 
-    vscode.commands.registerCommand('structmap-solo.expandAll', async () => {
+    vscode.commands.registerCommand('structmap.expandAll', async () => {
       const activeView = treeView || (structMapTreeView as vscode.TreeView<StructTreeItem> | undefined);
       const topItems = (await treeDataProvider.getChildren()) as StructTreeItem[] | undefined;
       if (!topItems || topItems.length === 0) {
@@ -209,7 +209,7 @@ export function registerCommands(
       }
     }),
 
-    vscode.commands.registerCommand('structmap-solo.collapseAll', async () => {
+    vscode.commands.registerCommand('structmap.collapseAll', async () => {
       if (treeExpansionState) {
         treeExpansionState.clear();
         const viewState = viewStateManager.getState();
@@ -222,17 +222,17 @@ export function registerCommands(
       }
       try {
         await vscode.commands.executeCommand(
-          'workbench.actions.treeView.structmap-solo.view.collapseAll'
+          'workbench.actions.treeView.structmap.view.collapseAll'
         );
       } catch {
         treeDataProvider.refresh();
       }
     }),
 
-    vscode.commands.registerCommand('structmap-solo.toggleTypes', async () => {
+    vscode.commands.registerCommand('structmap.toggleTypes', async () => {
       const document = resolveTargetDocument(treeDataProvider);
       const customMappings = document
-        ? vscode.workspace.getConfiguration('structMap', document.uri).get<Record<string, string>>('customMappings')
+        ? vscode.workspace.getConfiguration('structmap', document.uri).get<Record<string, string>>('customMappings')
         : undefined;
       if (
         !document ||
@@ -245,7 +245,7 @@ export function registerCommands(
       treeDataProvider.refresh();
     }),
 
-    vscode.commands.registerCommand('structmap-solo.toggleTreeStyle', async () => {
+    vscode.commands.registerCommand('structmap.toggleTreeStyle', async () => {
       const currentState = viewStateManager.getState();
       const nextStyle = currentState.treeStyle === 'unicode' ? 'ascii' : 'unicode';
       await viewStateManager.setTreeStyle(nextStyle);
@@ -253,13 +253,13 @@ export function registerCommands(
       updateTreeStyleDescription(nextStyle);
     }),
 
-    vscode.commands.registerCommand('structmap-solo.toggleRoot', async () => {
+    vscode.commands.registerCommand('structmap.toggleRoot', async () => {
       const currentState = viewStateManager.getState();
       await viewStateManager.setShowRoot(!currentState.showRoot);
       treeDataProvider.refresh();
     }),
 
-    vscode.commands.registerCommand('structmap-solo.refresh', () => {
+    vscode.commands.registerCommand('structmap.refresh', () => {
       // While a non-text editor has focus the tree keeps its previous
       // target, so leave the types context untouched instead of
       // resetting it based on the missing active editor.
@@ -270,7 +270,7 @@ export function registerCommands(
     }),
 
     vscode.commands.registerCommand(
-      'structmap-solo.jumpToNode',
+      'structmap.jumpToNode',
       async (node: StructNode) => {
         if (!node) {
           return;

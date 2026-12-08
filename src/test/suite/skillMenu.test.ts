@@ -28,13 +28,13 @@ suite('Bundled skill title-menu entry', () => {
   test('updateSkills is offered in the view title menu, like WhatAbout-Jam', () => {
     const titleMenus = pkg.contributes?.menus?.['view/title'] ?? [];
     const entry = titleMenus.find(
-      (m) => m.command === 'structmap-solo.updateSkills'
+      (m) => m.command === 'structmap.updateSkills'
     );
     assert.ok(
       entry,
-      'view/title should contain structmap-solo.updateSkills so the bundled skill can be deployed or updated from the title bar'
+      'view/title should contain structmap.updateSkills so the bundled skill can be deployed or updated from the title bar'
     );
-    assert.strictEqual(entry.when, 'view == structmap-solo.view');
+    assert.strictEqual(entry.when, 'view == structmap.view');
     assert.ok(
       typeof entry.group === 'string' && entry.group.startsWith('navigation'),
       'the entry should sit in the navigation group, as in WhatAbout-Jam'
@@ -47,8 +47,8 @@ suite('Bundled skill title-menu entry', () => {
 
   test('the updateSkills command itself is contributed', () => {
     const commands = pkg.contributes?.commands ?? [];
-    const cmd = commands.find((c) => c.command === 'structmap-solo.updateSkills');
-    assert.ok(cmd, 'structmap-solo.updateSkills should be contributed');
+    const cmd = commands.find((c) => c.command === 'structmap.updateSkills');
+    assert.ok(cmd, 'structmap.updateSkills should be contributed');
     assert.strictEqual(cmd.title, '%command.updateSkills%');
     // アイコンは WhatAbout-Jam と統一した $(package): $(sync) は隣の
     // 「最新の情報に更新」と紛らわしく、$(cloud-download) は外部通信を

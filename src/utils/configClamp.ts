@@ -1,5 +1,5 @@
 /**
- * Clamping for numeric `structMap.*` settings.
+ * Clamping for numeric `structmap.*` settings.
  *
  * These values are read with the document URI scope, so a cloned repository's
  * `.vscode/settings.json` can supply them. Out-of-range values must never
@@ -28,7 +28,7 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
 }
 
 /**
- * Clamps `structMap.maxFileSizeMB`. Non-positive or non-numeric values fall
+ * Clamps `structmap.maxFileSizeMB`. Non-positive or non-numeric values fall
  * back to the default (5MB) instead of disabling the size limit.
  */
 export function clampMaxFileSizeMB(value: unknown): number {
@@ -38,7 +38,7 @@ export function clampMaxFileSizeMB(value: unknown): number {
   return clampNumber(value, MAX_FILE_SIZE_MB_MIN, MAX_FILE_SIZE_MB_MAX, MAX_FILE_SIZE_MB_DEFAULT);
 }
 
-/** Clamps `structMap.maxArrayItems` to an integer in [1, 1000]. */
+/** Clamps `structmap.maxArrayItems` to an integer in [1, 1000]. */
 export function clampMaxArrayItems(value: unknown): number {
   const clamped = clampNumber(
     value,
@@ -49,7 +49,7 @@ export function clampMaxArrayItems(value: unknown): number {
   return Math.floor(clamped);
 }
 
-/** Clamps `structMap.debounceMs` to [0, 5000]. */
+/** Clamps `structmap.debounceMs` to [0, 5000]. */
 export function clampDebounceMs(value: unknown): number {
   return clampNumber(value, DEBOUNCE_MS_MIN, DEBOUNCE_MS_MAX, DEBOUNCE_MS_DEFAULT);
 }

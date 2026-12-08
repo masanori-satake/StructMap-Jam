@@ -39,8 +39,8 @@ function l10nText(message: string, ...args: Array<string | number>): string {
 }
 
 /**
- * Registers the human pin operations: `structmap-solo.pinNode` and
- * `structmap-solo.unpinNode`. With no pinnable target (no item,
+ * Registers the human pin operations: `structmap.pinNode` and
+ * `structmap.unpinNode`. With no pinnable target (no item,
  * root/range node) both stay quiet no-ops, so invoking them from
  * the palette in an unsupported context never surfaces an error.
  * Once the user has pointed at a concrete pinnable node, however,
@@ -53,7 +53,7 @@ export function registerPinCommands(
 ): void {
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'structmap-solo.pinNode',
+      'structmap.pinNode',
       async (arg?: StructTreeItem) => {
         const item = resolveItem(deps, arg);
         if (!item || item.isError || !item.node) {
@@ -116,7 +116,7 @@ export function registerPinCommands(
     ),
 
     vscode.commands.registerCommand(
-      'structmap-solo.unpinNode',
+      'structmap.unpinNode',
       async (arg?: StructTreeItem) => {
         const item = resolveItem(deps, arg);
         if (!item || !item.pin) {

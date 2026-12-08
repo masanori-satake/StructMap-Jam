@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.16",
+  "version": "2.1.0",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "license": "MIT",
@@ -37,7 +37,7 @@
     "agent skills"
   ],
   "activationEvents": [
-    "onView:structmap-solo.view",
+    "onView:structmap.view",
     "onLanguage:markdown",
     "onLanguage:json",
     "onLanguage:yaml",
@@ -67,80 +67,80 @@
     ],
     "commands": [
       {
-        "command": "structmap-solo.copyTree",
+        "command": "structmap.copyTree",
         "title": "%command.copyTree%",
         "category": "StructMap",
         "icon": "$(copy)"
       },
       {
-        "command": "structmap-solo.copyVisibleTree",
+        "command": "structmap.copyVisibleTree",
         "title": "%command.copyVisibleTree%",
         "category": "StructMap",
         "icon": "$(copy)"
       },
       {
-        "command": "structmap-solo.expandAll",
+        "command": "structmap.expandAll",
         "title": "%command.expandAll%",
         "category": "StructMap",
         "icon": "$(expand-all)"
       },
       {
-        "command": "structmap-solo.collapseAll",
+        "command": "structmap.collapseAll",
         "title": "%command.collapseAll%",
         "category": "StructMap",
         "icon": "$(collapse-all)"
       },
       {
-        "command": "structmap-solo.toggleTypes",
+        "command": "structmap.toggleTypes",
         "title": "%command.toggleTypes%",
         "category": "StructMap",
         "icon": "$(symbol-parameter)",
-        "enablement": "structmap-solo.typesSupported"
+        "enablement": "structmap.typesSupported"
       },
       {
-        "command": "structmap-solo.toggleTreeStyle",
+        "command": "structmap.toggleTreeStyle",
         "title": "%command.toggleTreeStyle%",
         "category": "StructMap",
         "icon": "$(list-tree)"
       },
       {
-        "command": "structmap-solo.toggleRoot",
+        "command": "structmap.toggleRoot",
         "title": "%command.toggleRoot%",
         "category": "StructMap",
         "icon": "$(root-folder)"
       },
       {
-        "command": "structmap-solo.refresh",
+        "command": "structmap.refresh",
         "title": "%command.refresh%",
         "category": "StructMap",
         "icon": "$(refresh)"
       },
       {
-        "command": "structmap-solo.pinNode",
+        "command": "structmap.pinNode",
         "title": "%command.pinNode%",
         "category": "StructMap",
         "icon": "$(pin)"
       },
       {
-        "command": "structmap-solo.unpinNode",
+        "command": "structmap.unpinNode",
         "title": "%command.unpinNode%",
         "category": "StructMap",
         "icon": "$(pinned)"
       },
       {
-        "command": "structmap-solo.installSkills",
+        "command": "structmap.installSkills",
         "title": "%command.installSkills%",
         "category": "StructMap",
         "icon": "$(package)"
       },
       {
-        "command": "structmap-solo.updateSkills",
+        "command": "structmap.updateSkills",
         "title": "%command.updateSkills%",
         "category": "StructMap",
         "icon": "$(package)"
       },
       {
-        "command": "structmap-solo.removeSkills",
+        "command": "structmap.removeSkills",
         "title": "%command.removeSkills%",
         "category": "StructMap",
         "icon": "$(trash)"
@@ -149,7 +149,7 @@
     "views": {
       "explorer": [
         {
-          "id": "structmap-solo.view",
+          "id": "structmap.view",
           "name": "%view.name%"
         }
       ]
@@ -157,60 +157,60 @@
     "menus": {
       "view/title": [
         {
-          "command": "structmap-solo.updateSkills",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.updateSkills",
+          "when": "view == structmap.view",
           "group": "navigation@0"
         },
         {
-          "command": "structmap-solo.toggleTreeStyle",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.toggleTreeStyle",
+          "when": "view == structmap.view",
           "group": "navigation@1"
         },
         {
-          "command": "structmap-solo.toggleRoot",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.toggleRoot",
+          "when": "view == structmap.view",
           "group": "navigation@2"
         },
         {
-          "command": "structmap-solo.toggleTypes",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.toggleTypes",
+          "when": "view == structmap.view",
           "group": "navigation@3"
         },
         {
-          "command": "structmap-solo.copyTree",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.copyTree",
+          "when": "view == structmap.view",
           "group": "navigation@4"
         },
         {
-          "command": "structmap-solo.copyVisibleTree",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.copyVisibleTree",
+          "when": "view == structmap.view",
           "group": "navigation@5"
         },
         {
-          "command": "structmap-solo.expandAll",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.expandAll",
+          "when": "view == structmap.view",
           "group": "navigation@6"
         },
         {
-          "command": "structmap-solo.collapseAll",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.collapseAll",
+          "when": "view == structmap.view",
           "group": "navigation@7"
         },
         {
-          "command": "structmap-solo.refresh",
-          "when": "view == structmap-solo.view",
+          "command": "structmap.refresh",
+          "when": "view == structmap.view",
           "group": "navigation@8"
         }
       ],
       "view/item/context": [
         {
-          "command": "structmap-solo.pinNode",
-          "when": "view == structmap-solo.view && viewItem == structMapNodeItem",
+          "command": "structmap.pinNode",
+          "when": "view == structmap.view && viewItem == structmap.nodeItem",
           "group": "pins@1"
         },
         {
-          "command": "structmap-solo.unpinNode",
-          "when": "view == structmap-solo.view && viewItem == structMapPinnedNodeItem",
+          "command": "structmap.unpinNode",
+          "when": "view == structmap.view && viewItem == structmap.pinnedNodeItem",
           "group": "pins@2"
         }
       ]
@@ -219,33 +219,33 @@
       "type": "object",
       "title": "%config.title%",
       "properties": {
-        "structMap.autoRefresh": {
+        "structmap.autoRefresh": {
           "type": "boolean",
           "default": true,
           "description": "%config.autoRefresh%"
         },
-        "structMap.debounceMs": {
+        "structmap.debounceMs": {
           "type": "number",
           "default": 500,
           "minimum": 0,
           "maximum": 5000,
           "description": "%config.debounceMs%"
         },
-        "structMap.maxFileSizeMB": {
+        "structmap.maxFileSizeMB": {
           "type": "number",
           "default": 5,
           "minimum": 0.1,
           "maximum": 50,
           "description": "%config.maxFileSizeMB%"
         },
-        "structMap.maxArrayItems": {
+        "structmap.maxArrayItems": {
           "type": "integer",
           "default": 50,
           "minimum": 1,
           "maximum": 1000,
           "description": "%config.maxArrayItems%"
         },
-        "structMap.customMappings": {
+        "structmap.customMappings": {
           "type": "object",
           "default": {
             "*.toml": "toml"
@@ -255,7 +255,7 @@
             "type": "string"
           }
         },
-        "structMap.pinHighlights": {
+        "structmap.pinHighlights": {
           "type": "boolean",
           "default": true,
           "description": "%config.pinHighlights%"

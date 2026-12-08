@@ -571,7 +571,7 @@ suite('Pin layer: provider decoration', () => {
 
     assert.strictEqual(titleItem.label, '[A] Title');
     assert.strictEqual((titleItem.iconPath as vscode.ThemeIcon).id, 'bookmark');
-    assert.strictEqual(titleItem.contextValue, 'structMapPinnedNodeItem');
+    assert.strictEqual(titleItem.contextValue, 'structmap.pinnedNodeItem');
     assert.strictEqual(titleItem.pin?.label, 'A');
     // The description (value display) is not touched by decoration.
     assert.strictEqual(titleItem.description, undefined);
@@ -593,14 +593,14 @@ suite('Pin layer: provider decoration', () => {
   test('root and unpinned nodes keep their existing context values', () => {
     const provider = providerWithPin(fakePin({}), 'Title');
     const rootItem = (provider.getChildren() as StructTreeItem[])[0];
-    assert.strictEqual(rootItem.contextValue, 'structMapUnpinnableNodeItem');
+    assert.strictEqual(rootItem.contextValue, 'structmap.unpinnableNodeItem');
 
     const titleItem = (provider.getChildren(rootItem) as StructTreeItem[])[0];
     const subItem = (provider.getChildren(titleItem) as StructTreeItem[]).find(
       (item) => item.node?.name === 'Sub'
     );
     assert.ok(subItem);
-    assert.strictEqual(subItem.contextValue, 'structMapNodeItem');
+    assert.strictEqual(subItem.contextValue, 'structmap.nodeItem');
     assert.strictEqual(subItem.label, 'Sub');
   });
 
@@ -698,8 +698,8 @@ suite('Pin layer: pin commands', () => {
         ledgerStore: store,
       });
 
-      const pinHandler = handlers.get('structmap-solo.pinNode');
-      const unpinHandler = handlers.get('structmap-solo.unpinNode');
+      const pinHandler = handlers.get('structmap.pinNode');
+      const unpinHandler = handlers.get('structmap.unpinNode');
       assert.ok(pinHandler, 'pinNode should be registered');
       assert.ok(unpinHandler, 'unpinNode should be registered');
 
@@ -772,8 +772,8 @@ suite('Pin layer: pin commands', () => {
         ledgerStore: store,
       });
 
-      await handlers.get('structmap-solo.pinNode')!();
-      await handlers.get('structmap-solo.unpinNode')!();
+      await handlers.get('structmap.pinNode')!();
+      await handlers.get('structmap.unpinNode')!();
       assert.strictEqual(store.getLedger(document), undefined);
       assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
     } finally {

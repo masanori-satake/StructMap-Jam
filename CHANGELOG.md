@@ -2,6 +2,16 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.1.0] - 2026-12-08
+
+### English
+
+- **Breaking change: all command, view, context-key, and setting IDs now share the short lowercase `structmap.` prefix.** Commands were `structmap-solo.*` (for example `structmap-solo.copyTree` is now `structmap.copyTree`), the view was `structmap-solo.view` (now `structmap.view`), and settings were camelCase `structMap.*` (for example `structMap.customMappings` is now `structmap.customMappings`; likewise `autoRefresh`, `debounceMs`, `maxFileSizeMB`, `maxArrayItems`, and `pinHighlights`). Existing settings written under the old keys are **not** carried over — re-enter them under the new `structmap.*` keys in `settings.json`. Keybindings or tasks that referenced the old command IDs need the same rename. Pin ledgers and snapshots under `.structmap/` are unaffected; only the IDs changed.
+
+### 日本語
+
+- **破壊的変更: コマンド・ビュー・コンテキストキー・設定の ID を、短い小文字接頭辞 `structmap.` に統一しました。** コマンドは `structmap-solo.*`（例: `structmap-solo.copyTree` → `structmap.copyTree`）、ビューは `structmap-solo.view`（→ `structmap.view`）、設定はキャメルケースの `structMap.*`（例: `structMap.customMappings` → `structmap.customMappings`。`autoRefresh`、`debounceMs`、`maxFileSizeMB`、`maxArrayItems`、`pinHighlights` も同様）でした。旧キーで書いた既存の設定は**引き継がれません**。`settings.json` で新しい `structmap.*` キーへ書き直してください。旧コマンド ID を参照するキーバインドやタスクも同じ置き換えが必要です。`.structmap/` 配下のピン台帳やスナップショットには影響ありません。変わったのは ID だけです。
+
 ## [2.0.16] - 2026-12-08
 
 ### English
