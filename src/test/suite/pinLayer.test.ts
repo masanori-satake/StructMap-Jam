@@ -698,8 +698,8 @@ suite('Pin layer: pin commands', () => {
         ledgerStore: store,
       });
 
-      const pinHandler = handlers.get('structmap-solo.pinNode');
-      const unpinHandler = handlers.get('structmap-solo.unpinNode');
+      const pinHandler = handlers.get('structmap.pinNode');
+      const unpinHandler = handlers.get('structmap.unpinNode');
       assert.ok(pinHandler, 'pinNode should be registered');
       assert.ok(unpinHandler, 'unpinNode should be registered');
 
@@ -772,8 +772,8 @@ suite('Pin layer: pin commands', () => {
         ledgerStore: store,
       });
 
-      await handlers.get('structmap-solo.pinNode')!();
-      await handlers.get('structmap-solo.unpinNode')!();
+      await handlers.get('structmap.pinNode')!();
+      await handlers.get('structmap.unpinNode')!();
       assert.strictEqual(store.getLedger(document), undefined);
       assert.strictEqual(fs.existsSync(path.join(dir, '.structmap')), false);
     } finally {

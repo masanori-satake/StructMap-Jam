@@ -1,6 +1,6 @@
 # ViewState と VSCode 拡張機能連携仕様
 
-本ドキュメントでは、表示設定の状態管理 (`ViewStateManager`)、VSCode 設定項目 (`structMap.*`)、および VSCode UI (TreeView / Context Keys / Titlebar Commands) との連携仕様について解説します。
+本ドキュメントでは、表示設定の状態管理 (`ViewStateManager`)、VSCode 設定項目 (`structmap.*`)、および VSCode UI (TreeView / Context Keys / Titlebar Commands) との連携仕様について解説します。
 
 ---
 
@@ -56,13 +56,13 @@ classDiagram
 
 | 設定キー | 型 | 既定値 | 説明 |
 | :--- | :---: | :---: | :--- |
-| `structMap.autoRefresh` | `boolean` | `true` | エディタ変更時に自動でサイドバーのツリーを更新するかどうか。 |
-| `structMap.debounceMs` | `number` | `500` | 自動更新時のデバウンス時間 (ミリ秒)。入力中の負荷を軽減します。 |
-| `structMap.maxFileSizeMB` | `number` | `5` | パース対象とする最大ファイルサイズ (MB)。超過した場合は `FILE_TOO_LARGE` エラーを表示。 |
-| `structMap.maxArrayItems` | `number` | `50` | 配列要素を個別に表示する最大件数。超過時は Chunking ノード (`[1 .. 50]`) を展開生成。 |
-| `structMap.customMappings` | `object` | `{"*.toml": "toml"}` | ファイル名のグロブパターンとフォーマット（json, yaml, xml, toml, jsonschema, markdown）の紐付け設定。 |
+| `structmap.autoRefresh` | `boolean` | `true` | エディタ変更時に自動でサイドバーのツリーを更新するかどうか。 |
+| `structmap.debounceMs` | `number` | `500` | 自動更新時のデバウンス時間 (ミリ秒)。入力中の負荷を軽減します。 |
+| `structmap.maxFileSizeMB` | `number` | `5` | パース対象とする最大ファイルサイズ (MB)。超過した場合は `FILE_TOO_LARGE` エラーを表示。 |
+| `structmap.maxArrayItems` | `number` | `50` | 配列要素を個別に表示する最大件数。超過時は Chunking ノード (`[1 .. 50]`) を展開生成。 |
+| `structmap.customMappings` | `object` | `{"*.toml": "toml"}` | ファイル名のグロブパターンとフォーマット（json, yaml, xml, toml, jsonschema, markdown）の紐付け設定。 |
 
-※`structMapSolo.customMappings` は v1.9.0 で廃止されました。既存の設定は `structMap.customMappings` に移行してください。
+※`structMapSolo.customMappings` は v1.9.0 で廃止されました。既存の設定は `structmap.customMappings` に移行してください。
 
 ---
 
@@ -72,19 +72,19 @@ classDiagram
 
 ```mermaid
 graph LR
-    subgraph TitleBar ["TreeView TitleBar (view/title: view == structmap-solo.view)"]
-        BtnCopy["Copy Tree (structmap-solo.copyTree)"]
-        BtnCopyVis["Copy Visible Tree (structmap-solo.copyVisibleTree)"]
-        BtnExpand["Expand All (structmap-solo.expandAll)"]
-        BtnCollapse["Collapse All (structmap-solo.collapseAll)"]
-        BtnTypes["Toggle Types (structmap-solo.toggleTypes)"]
-        BtnStyle["Toggle Tree Style (structmap-solo.toggleTreeStyle)"]
-        BtnRoot["Toggle Root (structmap-solo.toggleRoot)"]
-        BtnRefresh["Refresh (structmap-solo.refresh)"]
+    subgraph TitleBar ["TreeView TitleBar (view/title: view == structmap.view)"]
+        BtnCopy["Copy Tree (structmap.copyTree)"]
+        BtnCopyVis["Copy Visible Tree (structmap.copyVisibleTree)"]
+        BtnExpand["Expand All (structmap.expandAll)"]
+        BtnCollapse["Collapse All (structmap.collapseAll)"]
+        BtnTypes["Toggle Types (structmap.toggleTypes)"]
+        BtnStyle["Toggle Tree Style (structmap.toggleTreeStyle)"]
+        BtnRoot["Toggle Root (structmap.toggleRoot)"]
+        BtnRefresh["Refresh (structmap.refresh)"]
     end
 
     subgraph ContextKeys ["VSCode Context Keys"]
-        CKTypes["structmap-solo.typesSupported"]
+        CKTypes["structmap.typesSupported"]
     end
 
     CKTypes -.->|updateTypesSupportedContext| BtnTypes
@@ -93,10 +93,10 @@ graph LR
 ### コマンドと表示制御の連動
 
 - **タイトルバーコマンドの配置・条件**:
-  - タイトルバーに表示されるボタン群は `package.json` の `"when": "view == structmap-solo.view"` 条件により `structmap-solo.view` のタイトルバーに配置されます。
-- **`structmap-solo.typesSupported` (Context Key)**:
+  - タイトルバーに表示されるボタン群は `package.json` の `"when": "view == structmap.view"` 条件により `structmap.view` のタイトルバーに配置されます。
+- **`structmap.typesSupported` (Context Key)**:
   - アクティブエディタがデータ型表示に対応しているフォーマット（JSON, YAML, XML, TOML, JSON Schema）の場合、またはカスタムマッピングでこれらに該当する場合に `true` がセットされます。
-  - `structmap-solo.toggleTypes` コマンドハンドラ内にて、アクティブ文書がデータ型非対応（Markdown 等）の場合はトグル処理を実行しないようガードします。
+  - `structmap.toggleTypes` コマンドハンドラ内にて、アクティブ文書がデータ型非対応（Markdown 等）の場合はトグル処理を実行しないようガードします。
 - **TreeView View Description**:
   - `treeView.description` に現在のツリースタイル（例: `Style: Unicode` または `Style: ASCII`）がリアルタイム表示されます。
 
@@ -110,7 +110,7 @@ graph LR
 sequenceDiagram
     autonumber
     participant U as User
-    participant Cmd as structmap-solo.toggleTypes
+    participant Cmd as structmap.toggleTypes
     participant VSM as ViewStateManager
     participant GS as globalState
     participant TP as StructMapTreeProvider

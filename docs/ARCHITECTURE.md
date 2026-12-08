@@ -139,4 +139,4 @@ graph LR
 3. **[新規データフォーマット追加ガイド](ADDING_NEW_FORMAT.md)**
    - XML や TOML などの新たなフォーマットを StructMap-Solo に追加実装するための開発者向けステップバイステップガイド。
 4. **[ViewState と VSCode 拡張機能連携](VIEWSTATE_AND_CONFIG.md)**
-   - 表示状態管理（ViewState）、VSCode 設定（`structMap.*`）、コマンドおよび UI 連携（`TreeDataProvider` / `contextKey`）の仕様。
+   - 表示状態管理（ViewState）、VSCode 設定（`structmap.*`）、コマンドおよび UI 連携（`TreeDataProvider` / `contextKey`）の仕様。

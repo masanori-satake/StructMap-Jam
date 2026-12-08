@@ -241,7 +241,7 @@ export class StructTreeItem extends vscode.TreeItem {
 
       // Command for jump to node in active editor
       this.command = {
-        command: 'structmap-solo.jumpToNode',
+        command: 'structmap.jumpToNode',
         title: 'Jump to Node',
         arguments: [this.node],
       };
@@ -589,7 +589,7 @@ export class StructMapTreeProvider implements vscode.TreeDataProvider<StructTree
    */
   private buildParseResult(document: vscode.TextDocument) {
     const config = vscode.workspace?.getConfiguration
-      ? vscode.workspace.getConfiguration('structMap', document.uri)
+      ? vscode.workspace.getConfiguration('structmap', document.uri)
       : undefined;
     const maxFileSizeMB = clampMaxFileSizeMB(config ? config.get<number>('maxFileSizeMB', 5) : 5);
     const maxArrayItems = clampMaxArrayItems(config ? config.get<number>('maxArrayItems', 50) : 50);

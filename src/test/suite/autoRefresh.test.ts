@@ -45,7 +45,7 @@ suite('Extension automatic refresh', () => {
               onDidCloseTextDocument: closes.event,
               onDidChangeWorkspaceFolders: () => ({ dispose: () => {} }),
               getConfiguration: (section: string, uri: vscode.Uri) => {
-                assert.strictEqual(section, 'structMap');
+                assert.strictEqual(section, 'structmap');
                 assert.ok(uri === document.uri || uri === otherDocument.uri);
                 return { get: (key: keyof typeof settings) => settings[key] };
               },

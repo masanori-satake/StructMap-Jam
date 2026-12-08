@@ -183,7 +183,7 @@ suite('Pin layer: pin commands across parse generations', () => {
 
     const { handlers, ui } = registerCommands();
     try {
-      await handlers.get('structmap-solo.pinNode')!(aItem1);
+      await handlers.get('structmap.pinNode')!(aItem1);
     } finally {
       ui.restore();
     }
@@ -207,7 +207,7 @@ suite('Pin layer: pin commands across parse generations', () => {
 
     const { handlers, ui } = registerCommands();
     try {
-      await handlers.get('structmap-solo.pinNode')!(bItem);
+      await handlers.get('structmap.pinNode')!(bItem);
     } finally {
       ui.restore();
     }
@@ -229,7 +229,7 @@ suite('Pin layer: pin commands across parse generations', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (vscode.window as any).showInputBox = async () => undefined;
     try {
-      await handlers.get('structmap-solo.pinNode')!(aItem);
+      await handlers.get('structmap.pinNode')!(aItem);
     } finally {
       ui.restore();
     }
@@ -265,7 +265,7 @@ suite('Pin layer: pin commands across parse generations', () => {
       ledgerStore: store,
     });
     try {
-      await handlers.get('structmap-solo.pinNode')!(aItem);
+      await handlers.get('structmap.pinNode')!(aItem);
     } finally {
       ui.restore();
     }
@@ -296,7 +296,7 @@ suite('Pin layer: pin commands across parse generations', () => {
 
     const { handlers, ui } = registerCommands();
     try {
-      await handlers.get('structmap-solo.pinNode')!(bareItem);
+      await handlers.get('structmap.pinNode')!(bareItem);
     } finally {
       ui.restore();
     }
@@ -310,7 +310,7 @@ suite('Pin layer: pin commands across parse generations', () => {
     provider.getChildren();
     const { handlers, ui } = registerCommands();
     try {
-      await handlers.get('structmap-solo.pinNode')!();
+      await handlers.get('structmap.pinNode')!();
     } finally {
       ui.restore();
     }
