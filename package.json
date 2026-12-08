@@ -2,9 +2,10 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.13",
+  "version": "2.0.14",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/masanori-satake/StructMap-Solo.git"
@@ -21,6 +22,19 @@
   "categories": [
     "Visualization",
     "Other"
+  ],
+  "keywords": [
+    "structure",
+    "outline",
+    "tree",
+    "markdown",
+    "json",
+    "yaml",
+    "pins",
+    "agent",
+    "ai",
+    "copilot",
+    "agent skills"
   ],
   "activationEvents": [
     "onView:structmap-solo.view",
