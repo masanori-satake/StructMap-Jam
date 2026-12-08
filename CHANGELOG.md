@@ -2,6 +2,16 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.0.16] - 2026-12-08
+
+### English
+
+- The view title-bar buttons were reordered following the series-wide policy: within the right-aligned group, the least-used button sits at the far left and buttons get more frequent towards the right (nearer the editor tabs), while buttons of the same kind stay next to each other. The order is now, from left to right: Update Bundled Skill, Toggle Tree Style, Toggle Root Display, Toggle Type Display, Copy Tree Structure, Copy Visible Tree Structure, Expand All, Collapse All, Refresh. No other behaviour changes.
+
+### 日本語
+
+- ビュータイトルバーのボタンの並びを、シリーズ共通の原則に合わせて並び替えました。右寄せ群の中で左端が最少使用、右へ行くほど（エディタタブに近いほど）頻繁に使うボタンになり、同じカテゴリのボタンは隣り合ったままです。左から、同梱スキルを更新、ツリースタイルの切り替え、ルート表示の切り替え、型表示の切り替え、ツリー構造をコピー、可視ツリー構造をコピー、すべて展開、すべて集約、更新の順になりました。その他の動作の変更はありません。
+
 ## [2.0.15] - 2026-12-08
 
 ### English
