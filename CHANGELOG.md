@@ -1,6 +1,16 @@
-# 変更履歴 (Change Log)
+# Changelog
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
+
+## [2.0.15] - 2026-12-08
+
+### English
+
+- Series-consistency pass (part C). The minimum VS Code version is now 1.90 (was 1.85), matching the rest of the Solo/Duo/Jam series; the extension uses no API that would break on 1.90, so this only drops the 1.85–1.89 range. The changelog now follows the series-standard form — title `# Changelog`, and each entry written as `### English` followed by `### 日本語` — starting with this entry; past entries are unchanged. The version-bump script's entry template and the convention note in `AGENTS.md` were updated to match. No other behaviour changes.
+
+### 日本語
+
+- シリーズ不統一是正（C群）の一環。対応する VS Code の最低バージョンを 1.85 から 1.90 に上げ、Solo/Duo/Jam シリーズの他本とそろえた。1.90 で壊れる API は使っていないため、影響は 1.85〜1.89 の範囲が対象外になることだけです。CHANGELOG は今回のエントリからシリーズ標準形（題名 `# Changelog`、各エントリは `### English` → `### 日本語`）にし、過去のエントリは書き換えていません。版上げスクリプトの雛形と `AGENTS.md` の規約も合わせて更新しました。その他の動作の変更はありません。
 
 ## [2.0.14] - 2026-12-08
 
