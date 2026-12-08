@@ -2,6 +2,16 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.1.0] - 2026-12-08
+
+### English
+
+- Breaking change: command and setting IDs now use the series-standard prefix `structmap.` (was `structmap-solo. / structMap.`). Existing settings under the old prefix are not carried over; please set them again. Keybindings that referenced the old command IDs also need updating.
+
+### 日本語
+
+- 破壊的変更です。コマンドと設定のIDの接頭辞をシリーズ標準の `structmap.` に統一しました（従来は `structmap-solo. / structMap.`）。旧接頭辞の設定は引き継がれないため、再設定をお願いします。旧コマンドIDを参照するキーバインドも更新が必要です。
+
 ## [2.0.16] - 2026-12-08
 
 ### English

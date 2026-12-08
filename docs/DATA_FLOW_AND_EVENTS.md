@@ -24,12 +24,12 @@ StructMap-Solo では、VSCode のイベントリスナー（エディタ切り�
 | ID | ユースシーン | トリガーイベント / コマンド | 主な処理概要 |
 | :--- | :--- | :--- | :--- |
 | **UC-1** | **拡張機能起動時** | `activate(context)` | サービス初期化、`TreeDataProvider` 登録、ビュー生成、状態復元 |
-| **UC-2** | **エディタ切り替え時** | `vscode.window.onDidChangeActiveTextEditor` | Context Key (`structmap-solo.typesSupported`) 更新、自動更新設定確認、ツリー再描画 |
+| **UC-2** | **エディタ切り替え時** | `vscode.window.onDidChangeActiveTextEditor` | Context Key (`structmap.typesSupported`) 更新、自動更新設定確認、ツリー再描画 |
 | **UC-3** | **ファイル編集時** | `vscode.workspace.onDidChangeTextDocument` | アクティブ文書検証、デバウンスタイマー (既定 500ms) 制御、ツリー再描画 |
-| **UC-4** | **表示トグル操作時** | `structmap-solo.toggleTypes` 等 | ViewState 更新 (`set*` メソッド呼び出し & `globalState` 永続化)、`refresh()` 発火 |
-| **UC-5** | **ノードクリック時** | `structmap-solo.jumpToNode` | `nodeNavigator.jumpToNode(editor, node)` による位置特定・カーソル移動 |
-| **UC-6** | **ツリーコピー時** | `structmap-solo.copyTree` | アクティブ文書を取得し `StructMapService` でビルド、`TreeRenderer` で描画しクリップボードへ保存 |
-| **UC-7** | **可視ツリーコピー時**| `structmap-solo.copyVisibleTree` | アクティブ文書をビルド後、`TreeExpansionState` の展開状態から `VisibleTreeProjection` で投影し、展開済みノードのみを描画してクリップボードへ保存 |
+| **UC-4** | **表示トグル操作時** | `structmap.toggleTypes` 等 | ViewState 更新 (`set*` メソッド呼び出し & `globalState` 永続化)、`refresh()` 発火 |
+| **UC-5** | **ノードクリック時** | `structmap.jumpToNode` | `nodeNavigator.jumpToNode(editor, node)` による位置特定・カーソル移動 |
+| **UC-6** | **ツリーコピー時** | `structmap.copyTree` | アクティブ文書を取得し `StructMapService` でビルド、`TreeRenderer` で描画しクリップボードへ保存 |
+| **UC-7** | **可視ツリーコピー時**| `structmap.copyVisibleTree` | アクティブ文書をビルド後、`TreeExpansionState` の展開状態から `VisibleTreeProjection` で投影し、展開済みノードのみを描画してクリップボードへ保存 |
 
 ---
 
@@ -46,7 +46,7 @@ sequenceDiagram
     participant Svc as StructMapService
     participant Nav as NodeNavigator
     participant TP as StructMapTreeProvider
-    participant TV as TreeView (structmap-solo.view)
+    participant TV as TreeView (structmap.view)
 
     VS->>Ext: activate(context)
     Ext->>VSM: new ViewStateManager(context)
@@ -59,7 +59,7 @@ sequenceDiagram
     Ext->>TP: new StructMapTreeProvider(structMapService, getActiveEditor, viewStateManager)
     TP-->>Ext: treeDataProvider
 
-    Ext->>VS: createTreeView('structmap-solo.view', { treeDataProvider })
+    Ext->>VS: createTreeView('structmap.view', { treeDataProvider })
     VS-->>TV: TreeView インスタンス生成
     Ext->>Ext: setStructMapTreeView(treeView)
     Ext->>Ext: registerCommands(...)
@@ -92,7 +92,7 @@ sequenceDiagram
     Ext->>Ext: cancelPendingRefresh() (既存デバウンスタイマー解除)
     Ext->>Svc: supportsTypes(editor.document.fileName)
     Svc-->>Ext: boolean (JSON/YAMLなら true, MDなら false)
-    Ext->>VS: setContext('structmap-solo.typesSupported', boolean)
+    Ext->>VS: setContext('structmap.typesSupported', boolean)
 
     alt autoRefresh が有効
         Ext->>TP: refresh()
@@ -153,7 +153,7 @@ sequenceDiagram
 
 ## UC-4: 表示オプション変更時 (型表示 / スタイル / ルート表示トグル)
 
-サイドバーのタイトルバーコマンド（例: 型表示トグル `structmap-solo.toggleTypes`）が押下された際のシーケンスです。
+サイドバーのタイトルバーコマンド（例: 型表示トグル `structmap.toggleTypes`）が押下された際のシーケンスです。
 
 ```mermaid
 sequenceDiagram
@@ -187,12 +187,12 @@ sequenceDiagram
     autonumber
     participant U as User
     participant TV as TreeView
-    participant Cmd as structmap-solo.jumpToNode
+    participant Cmd as structmap.jumpToNode
     participant Nav as NodeNavigator
     participant Ed as Active TextEditor
 
     U->>TV: ツリー項目をクリック
-    TV->>Cmd: executeCommand('structmap-solo.jumpToNode', item.node)
+    TV->>Cmd: executeCommand('structmap.jumpToNode', item.node)
     Cmd->>Nav: jumpToNode(editor, node)
     Nav->>Nav: findNodePosition(document, node)
     Nav-->>Nav: Position (Line, Character) 算出
@@ -211,7 +211,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant U as User
-    participant Cmd as structmap-solo.copyTree
+    participant Cmd as structmap.copyTree
     participant Ed as Active TextEditor
     participant Svc as StructMapService
     participant VSM as ViewStateManager
@@ -240,7 +240,7 @@ TreeView 上でユーザーが現在展開しているノード（`TreeExpansion
 sequenceDiagram
     autonumber
     participant U as User
-    participant Cmd as structmap-solo.copyVisibleTree
+    participant Cmd as structmap.copyVisibleTree
     participant Ed as Active TextEditor
     participant Svc as StructMapService
     participant Exp as TreeExpansionState

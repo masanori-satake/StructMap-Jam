@@ -145,21 +145,21 @@ async function removeWithGuard(
 
 /**
  * Registers the bundled-skill commands:
- * `structmap-solo.installSkills`, `structmap-solo.updateSkills`
- * (the same state-aware deploy), and `structmap-solo.removeSkills`
+ * `structmap.installSkills`, `structmap.updateSkills`
+ * (the same state-aware deploy), and `structmap.removeSkills`
  * (the pre-uninstall cleanup).
  */
 export function registerSkillCommands(
   context: vscode.ExtensionContext
 ): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand('structmap-solo.installSkills', () =>
+    vscode.commands.registerCommand('structmap.installSkills', () =>
       deployWithGuard(context)
     ),
-    vscode.commands.registerCommand('structmap-solo.updateSkills', () =>
+    vscode.commands.registerCommand('structmap.updateSkills', () =>
       deployWithGuard(context)
     ),
-    vscode.commands.registerCommand('structmap-solo.removeSkills', () =>
+    vscode.commands.registerCommand('structmap.removeSkills', () =>
       removeWithGuard(context)
     )
   );

@@ -114,7 +114,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
     const originalRegister = vscode.commands.registerCommand;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (vscode.commands as any).registerCommand = (command: string, callback: (...args: any[]) => any) => {
-      if (command === 'structmap-solo.expandAll') {
+      if (command === 'structmap.expandAll') {
         expandAllHandler = callback;
       }
       return { dispose: () => {} };
@@ -182,7 +182,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (vscode.commands as any).registerCommand = (command: string, callback: (...args: any[]) => any) => {
-      if (command === 'structmap-solo.collapseAll') {
+      if (command === 'structmap.collapseAll') {
         collapseAllHandler = callback;
       }
       return { dispose: () => {} };
@@ -209,7 +209,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
 
       assert.strictEqual(
         executedCommand,
-        'workbench.actions.treeView.structmap-solo.view.collapseAll'
+        'workbench.actions.treeView.structmap.view.collapseAll'
       );
     } finally {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -219,7 +219,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
     }
   });
 
-  test('updateTypesSupportedContext sets structmap-solo.typesSupported context', async () => {
+  test('updateTypesSupportedContext sets structmap.typesSupported context', async () => {
     let contextKey = '';
     let contextValue: unknown = undefined;
 
@@ -239,7 +239,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
         document: { fileName: 'data.json' } as vscode.TextDocument,
       } as vscode.TextEditor;
       await updateTypesSupportedContext(jsonEditor, structMapService);
-      assert.strictEqual(contextKey, 'structmap-solo.typesSupported');
+      assert.strictEqual(contextKey, 'structmap.typesSupported');
       assert.strictEqual(contextValue, true);
 
       // YAML editor -> typesSupported = true
@@ -247,7 +247,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
         document: { fileName: 'config.yaml' } as vscode.TextDocument,
       } as vscode.TextEditor;
       await updateTypesSupportedContext(yamlEditor, structMapService);
-      assert.strictEqual(contextKey, 'structmap-solo.typesSupported');
+      assert.strictEqual(contextKey, 'structmap.typesSupported');
       assert.strictEqual(contextValue, true);
 
       // Markdown editor -> typesSupported = false
@@ -255,12 +255,12 @@ suite('Commands & ViewState Integration Test Suite', () => {
         document: { fileName: 'README.md' } as vscode.TextDocument,
       } as vscode.TextEditor;
       await updateTypesSupportedContext(mdEditor, structMapService);
-      assert.strictEqual(contextKey, 'structmap-solo.typesSupported');
+      assert.strictEqual(contextKey, 'structmap.typesSupported');
       assert.strictEqual(contextValue, false);
 
       // undefined editor -> typesSupported = false
       await updateTypesSupportedContext(undefined, structMapService);
-      assert.strictEqual(contextKey, 'structmap-solo.typesSupported');
+      assert.strictEqual(contextKey, 'structmap.typesSupported');
       assert.strictEqual(contextValue, false);
     } finally {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -274,7 +274,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
     const originalRegister = vscode.commands.registerCommand;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (vscode.commands as any).registerCommand = (command: string, callback: (...args: any[]) => any) => {
-      if (command === 'structmap-solo.toggleTreeStyle') {
+      if (command === 'structmap.toggleTreeStyle') {
         toggleTreeStyleHandler = callback;
       }
       return { dispose: () => {} };
@@ -331,7 +331,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
     const originalRegister = vscode.commands.registerCommand;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (vscode.commands as any).registerCommand = (command: string, callback: (...args: any[]) => any) => {
-      if (command === 'structmap-solo.toggleTypes') {
+      if (command === 'structmap.toggleTypes') {
         toggleHandler = callback;
       }
       return { dispose: () => {} };
@@ -459,8 +459,8 @@ suite('Commands & ViewState Integration Test Suite', () => {
         nodeNavigator
       );
 
-      const copyTree = handlers.get('structmap-solo.copyTree');
-      const copyVisibleTree = handlers.get('structmap-solo.copyVisibleTree');
+      const copyTree = handlers.get('structmap.copyTree');
+      const copyVisibleTree = handlers.get('structmap.copyVisibleTree');
       assert.ok(copyTree, 'copyTree command should be registered');
       assert.ok(copyVisibleTree, 'copyVisibleTree command should be registered');
 
@@ -551,7 +551,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
       const context = { subscriptions: [] } as unknown as vscode.ExtensionContext;
       registerCommands(context, provider, viewStateManager, structMapService, fakeNavigator);
 
-      const jumpToNode = handlers.get('structmap-solo.jumpToNode');
+      const jumpToNode = handlers.get('structmap.jumpToNode');
       assert.ok(jumpToNode, 'jumpToNode command should be registered');
       const node = { name: 'Title' };
 
@@ -609,7 +609,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
     }
   });
 
-  test('copyTree and copyVisibleTree both pass structMap.customMappings to the parser', async () => {
+  test('copyTree and copyVisibleTree both pass structmap.customMappings to the parser', async () => {
     const handlers = new Map<string, () => Promise<void>>();
     const customMappings = { '*.custom': 'json' };
     const buildCalls: Array<{ fileName: string; customMappings?: Record<string, string> }> = [];
@@ -630,7 +630,7 @@ suite('Commands & ViewState Integration Test Suite', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (vscode.workspace as any).getConfiguration = (section?: string) => ({
       get: <T>(key: string, defaultValue?: T): T | undefined => {
-        if (section === 'structMap' && key === 'customMappings') {
+        if (section === 'structmap' && key === 'customMappings') {
           return customMappings as unknown as T;
         }
         return defaultValue;
@@ -667,8 +667,8 @@ suite('Commands & ViewState Integration Test Suite', () => {
         nodeNavigator
       );
 
-      const copyTree = handlers.get('structmap-solo.copyTree');
-      const copyVisibleTree = handlers.get('structmap-solo.copyVisibleTree');
+      const copyTree = handlers.get('structmap.copyTree');
+      const copyVisibleTree = handlers.get('structmap.copyVisibleTree');
       assert.ok(copyTree, 'copyTree command should be registered');
       assert.ok(copyVisibleTree, 'copyVisibleTree command should be registered');
 

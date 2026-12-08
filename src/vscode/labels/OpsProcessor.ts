@@ -305,7 +305,7 @@ export class OpsProcessor implements vscode.Disposable {
       return { failure: 'target-not-found' };
     }
     const config = vscode.workspace?.getConfiguration
-      ? vscode.workspace.getConfiguration('structMap', vscode.Uri.file(fsPath))
+      ? vscode.workspace.getConfiguration('structmap', vscode.Uri.file(fsPath))
       : undefined;
     const maxFileSizeMB = clampMaxFileSizeMB(
       config ? config.get<number>('maxFileSizeMB', 5) : 5

@@ -45,7 +45,7 @@ export interface PinDecorationDeps {
   onDidBuildTree: vscode.Event<BuiltTreeState | undefined>;
   /** Visible editors to decorate. Defaults to the window's. */
   getVisibleEditors?: () => readonly vscode.TextEditor[];
-  /** Whether highlights are enabled for a document. Defaults to the `structMap.pinHighlights` setting. */
+  /** Whether highlights are enabled for a document. Defaults to the `structmap.pinHighlights` setting. */
   isEnabled?: (document: vscode.TextDocument) => boolean;
   /** How long a pulse stays up. Defaults to 1600 ms. */
   pulseDurationMs?: number;
@@ -175,7 +175,7 @@ export class PinDecorationManager implements vscode.Disposable {
         }
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (event.affectsConfiguration('structMap.pinHighlights')) {
+        if (event.affectsConfiguration('structmap.pinHighlights')) {
           this.refresh();
         }
       })
@@ -198,7 +198,7 @@ export class PinDecorationManager implements vscode.Disposable {
       return this.deps.isEnabled(document);
     }
     const config = vscode.workspace?.getConfiguration
-      ? vscode.workspace.getConfiguration('structMap', document.uri)
+      ? vscode.workspace.getConfiguration('structmap', document.uri)
       : undefined;
     return config ? config.get<boolean>('pinHighlights', true) : true;
   }
