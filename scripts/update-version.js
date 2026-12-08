@@ -62,7 +62,7 @@ if (fs.existsSync(changelogPath)) {
   const newHeader = `## [${cleanVersion}]`;
   if (!changelog.includes(newHeader)) {
     const today = new Date().toISOString().split('T')[0];
-    const changelogEntry = `## [${cleanVersion}] - ${today}\n\n### 追加 (Added)\n- \n\n`;
+    const changelogEntry = `## [${cleanVersion}] - ${today}\n\n### English\n\n- \n\n### 日本語\n\n- \n\n`;
     const insertPos = changelog.indexOf('## [');
     if (insertPos !== -1) {
       changelog = changelog.slice(0, insertPos) + changelogEntry + changelog.slice(insertPos);

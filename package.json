@@ -2,7 +2,7 @@
   "name": "structmap-solo",
   "displayName": "StructMap-Jam",
   "description": "%extension.description%",
-  "version": "2.0.14",
+  "version": "2.0.15",
   "icon": "assets/icon.png",
   "publisher": "masanori-satake",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "url": "https://github.com/masanori-satake/StructMap-Solo.git"
   },
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.90.0"
   },
   "capabilities": {
     "untrustedWorkspaces": {
@@ -285,7 +285,7 @@
     "@types/js-yaml": "^4.0.9",
     "@types/mocha": "^10.0.6",
     "@types/node": "^20.11.0",
-    "@types/vscode": "^1.85.0",
+    "@types/vscode": "^1.90.0",
     "@typescript-eslint/eslint-plugin": "^7.1.0",
     "@typescript-eslint/parser": "^7.1.0",
     "@vscode/test-cli": "^0.0.8",
