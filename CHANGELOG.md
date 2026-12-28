@@ -2,6 +2,16 @@
 
 "StructMap-Jam"（旧称 StructMap-Solo）拡張機能のすべての注目すべき変更はこのファイルに記録されます。
 
+## [2.1.1] - 2026-12-28
+
+### English
+
+- CI only: skip the `check-version` pre-commit hook on pre-commit.ci, where the base branch cannot be resolved; fixed existing markdownlint errors and excluded generated skill snapshots, `.jules/` notes, and test fixtures from markdownlint. No runtime behaviour change.
+
+### 日本語
+
+- CIのみの変更です。基準ブランチを解決できない pre-commit.ci 上で `check-version` フックをスキップし、既存のmarkdownlintエラーを直して、生成されたスキルスナップショット・`.jules/` のメモ・テスト用フィクスチャをmarkdownlint対象から外しました。実行時の挙動に変更はありません。
+
 ## [2.1.0] - 2026-12-08
 
 ### English

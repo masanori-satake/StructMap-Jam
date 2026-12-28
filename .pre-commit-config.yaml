@@ -1,3 +1,6 @@
+ci:
+  skip: [check-version]
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -15,10 +18,16 @@ repos:
     hooks:
       - id: markdownlint
         args: ["--config", ".markdownlint.json"]
+        exclude: ^(\.agents/|\.kiro/|\.jules/|src/test/fixtures/)
   - repo: local
     hooks:
       - id: check-version
         name: check version bump and consistency
         entry: scripts/run-pre-commit-check.sh
+        language: script
+        pass_filenames: false
+      - id: check-readme-anchors
+        name: check README anchors
+        entry: scripts/run-readme-anchor-check.sh
         language: script
         pass_filenames: false

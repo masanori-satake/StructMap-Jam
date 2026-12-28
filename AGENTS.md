@@ -54,6 +54,7 @@ node scripts/check-version.js --check-bump
 ### ビルド & テスト手順
 
 1. **リポジトリのクローンと依存関係のインストール**
+
    ```bash
    git clone https://github.com/masanori-satake/StructMap-Solo.git
    cd StructMap-Solo
@@ -61,21 +62,25 @@ node scripts/check-version.js --check-bump
    ```
 
 2. **コンパイル**
+
    ```bash
    npm run compile
    ```
 
 3. **コードスタイル検証 (ESLint)**
+
    ```bash
    npm run lint
    ```
 
 4. **テスト実行**
+
    ```bash
    npm run test
    ```
 
 5. **VSIX パッケージ生成**
+
    ```bash
    npm run package
    ```
